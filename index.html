@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- head:start -->
+<title>focus.nvm</title>
+<meta name="description" content="A minimal Pomodoro timer with rain.">
+<meta name="theme-color" id="themeColor" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="focus.nvm">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000000;
+    --fg: #ffffff;
+    --fg-2: rgba(255, 255, 255, .56);
+    --fg-3: rgba(255, 255, 255, .32);
+    --hair: rgba(255, 255, 255, .14);
+    --fill: rgba(255, 255, 255, .07);
+    --fill-2: rgba(255, 255, 255, .12);
+    --seg-on: rgba(255, 255, 255, .2);
+    --sheet: #0b0b0b;
+    --inv-bg: #ffffff;
+    --inv-fg: #000000;
+    --track-off: rgba(255, 255, 255, .22);
+    --knob-off: #ffffff;
+    --track-on: #ffffff;
+    --knob-on: #000000;
+    --knob-shadow: none;
+    --scrim: rgba(0, 0, 0, .6);
+    --font: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    --ring: min(78vw, 340px);
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-appearance="dark"]):not([data-theme="dark"]) {
+      color-scheme: light;
+      --bg: #ffffff; --fg: #000000; --fg-2: rgba(0, 0, 0, .56); --fg-3: rgba(0, 0, 0, .34);
+      --hair: rgba(0, 0, 0, .12); --fill: rgba(0, 0, 0, .05); --fill-2: rgba(0, 0, 0, .09); --seg-on: #ffffff;
+      --sheet: #f6f6f6; --inv-bg: #000000; --inv-fg: #ffffff;
+      --track-off: rgba(0, 0, 0, .16); --knob-off: #ffffff; --track-on: #000000; --knob-on: #ffffff; --knob-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+      --scrim: rgba(0, 0, 0, .25);
+    }
+  }
+  :root[data-theme="light"]:not([data-appearance="dark"]), :root[data-appearance="light"] {
+    color-scheme: light;
+    --bg: #ffffff; --fg: #000000; --fg-2: rgba(0, 0, 0, .56); --fg-3: rgba(0, 0, 0, .34);
+    --hair: rgba(0, 0, 0, .12); --fill: rgba(0, 0, 0, .05); --fill-2: rgba(0, 0, 0, .09); --seg-on: #ffffff;
+    --sheet: #f6f6f6; --inv-bg: #000000; --inv-fg: #ffffff;
+    --track-off: rgba(0, 0, 0, .16); --knob-off: #ffffff; --track-on: #000000; --knob-on: #ffffff; --knob-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+    --scrim: rgba(0, 0, 0, .25);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: var(--font); font-size: 16px; line-height: 1.4;
+    min-height: 100vh; min-height: 100dvh; overflow-x: hidden;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; margin: 0; }
+  button:disabled { cursor: default; opacity: .4; }
+  :focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 6px; }
+  [hidden] { display: none !important; }
+  svg { display: block; }
+
+  .app {
+    min-height: 100vh; min-height: 100dvh;
+    display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr);
+    padding: max(14px, env(safe-area-inset-top)) clamp(16px, 4vw, 40px) max(18px, env(safe-area-inset-bottom));
+    gap: 12px; max-width: 1100px; margin: 0 auto;
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; height: 40px; }
+  .brand { font-size: 15px; font-weight: 600; letter-spacing: .01em; color: var(--fg); }
+  .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; color: var(--fg-2); border-radius: 50%; transition: color .2s, background .2s; }
+  .icon-btn:hover { color: var(--fg); background: var(--fill); }
+  .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 8px 0 16px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: 10px; background: var(--fill); }
+  .seg button { padding: 7px 10px; min-width: 0; border-radius: 8px; color: var(--fg-2); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .2s, color .2s; }
+  .seg button:hover { color: var(--fg); }
+  .seg button[aria-selected="true"], .seg button[aria-checked="true"] { background: var(--seg-on); color: var(--fg); }
+  .phase-tabs { border-radius: 999px; max-width: 100%; }
+  .phase-tabs button { border-radius: 999px; padding: 8px 16px; }
+
+  .ring-wrap { position: relative; width: var(--ring); height: var(--ring); display: grid; place-items: center; }
+  .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .track { fill: none; stroke: var(--hair); stroke-width: .35; }
+  .ring .bar { fill: none; stroke: var(--fg); stroke-width: .5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .25s linear, opacity .4s; }
+  body.paused .ring .bar { opacity: .45; }
+  @media (prefers-reduced-motion: reduce) { .ring .bar { transition: none; } }
+  .face { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .time { font-size: calc(var(--ring) * .25); font-weight: 200; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--fg); transition: opacity .3s; }
+  body.paused .time { opacity: .7; }
+  .sub { font-size: 14px; color: var(--fg-2); letter-spacing: .01em; min-height: 20px; font-variant-numeric: tabular-nums; }
+
+  .dots { display: flex; gap: 10px; margin-top: -8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--hair); transition: background .4s, border-color .4s; }
+  .dot.done { background: var(--fg); border-color: var(--fg); }
+  .dot.now { border-color: var(--fg); }
+
+  .controls { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; max-width: 100%; }
+  .primary { min-width: 150px; padding: 15px 34px; border-radius: 999px; background: var(--inv-bg); color: var(--inv-fg); font-weight: 600; font-size: 16px; letter-spacing: .01em; transition: transform .12s, opacity .2s; }
+  .primary:hover { opacity: .9; }
+  .primary:active { transform: scale(.98); }
+  .ghost { padding: 14px 22px; border-radius: 999px; border: 1px solid var(--hair); color: var(--fg-2); font-size: 15px; font-weight: 500; transition: border-color .2s, color .2s; }
+  .ghost:hover { border-color: var(--fg-3); color: var(--fg); }
+  .ghost.small { padding: 8px 14px; font-size: 14px; }
+
+  .rainline { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 999px; color: var(--fg-3); font-size: 13.5px; letter-spacing: .01em; transition: color .2s; margin-top: -8px; }
+  .rainline:hover { color: var(--fg-2); }
+  .rainline .ind { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--fg-3); transition: background .5s, border-color .5s; }
+  body.rain-on .rainline .ind { background: var(--fg); border-color: var(--fg); }
+
+  .tally { display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--hair); color: var(--fg-3); font-size: 13px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+  .tally b { font-weight: 500; color: var(--fg-2); }
+
+  /* Settings */
+  .backdrop { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  body.drawer-open .backdrop { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 30; width: min(420px, 100%);
+    background: var(--sheet); border-left: 1px solid var(--hair);
+    transform: translateX(102%); transition: transform .32s cubic-bezier(.2, .8, .2, 1);
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: max(14px, env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));
+  }
+  body.drawer-open .drawer { transform: none; }
+  @media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; height: 40px; margin-bottom: 6px; }
+  .drawer h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .01em; }
+  .group { padding: 18px 0 6px; }
+  .group h3 { margin: 0 0 4px; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 6px 0; border-top: 1px solid var(--hair); }
+  .group h3 + .row, .group h3 + .switch, .group h3 + .seg-block { border-top: 0; }
+  .row label, .row .lbl { color: var(--fg); font-size: 15.5px; }
+  .row small, .switch small { display: block; font-size: 13px; color: var(--fg-3); line-height: 1.35; margin-top: 1px; }
+  .stepper { display: inline-flex; align-items: center; gap: 2px; }
+  .stepper button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--hair); color: var(--fg-2); font-size: 20px; line-height: 1; display: grid; place-items: center; transition: border-color .2s, color .2s; }
+  .stepper button:hover { border-color: var(--fg-3); color: var(--fg); }
+  .stepper input { width: 52px; height: 34px; text-align: center; background: transparent; border: 0; color: var(--fg); font: inherit; font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; border-radius: 8px; }
+  .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .stepper input:focus { outline: none; background: var(--fill); }
+  .unit { color: var(--fg-3); font-size: 13px; min-width: 30px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 50px; padding: 8px 0; border-top: 1px solid var(--hair); cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .text { display: flex; flex-direction: column; font-size: 15.5px; color: var(--fg); }
+  .switch .track { flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--track-off); transition: background .2s; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--knob-off); box-shadow: var(--knob-shadow); transition: transform .2s, background .2s; }
+  .switch input:checked ~ .track { background: var(--track-on); }
+  .switch input:checked ~ .track::after { transform: translateX(20px); background: var(--knob-on); }
+  .switch input:focus-visible ~ .track { outline: 2px solid var(--fg); outline-offset: 3px; }
+  .seg-block { padding: 10px 0 12px; border-top: 1px solid var(--hair); }
+  .seg-block .lbl { display: block; font-size: 15.5px; color: var(--fg); margin-bottom: 10px; }
+  .drawer .seg button { padding: 7px 6px; }
+  .volume input[type="range"] { width: 170px; accent-color: var(--fg); }
+  .status { font-size: 13px; color: var(--fg-3); padding: 0 0 8px; }
+  .drawer-foot { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: 13px; color: var(--fg-3); line-height: 1.5; }
+  .drawer-foot p { margin: 0 0 8px; }
+  .drawer-foot b { color: var(--fg-2); font-weight: 500; }
+  kbd { font: inherit; font-size: 12px; color: var(--fg-2); border: 1px solid var(--hair); border-radius: 4px; padding: 0 5px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 40; transform: translate(-50%, 10px);
+    background: var(--fill-2); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--fg); padding: 10px 16px; border-radius: 999px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; max-width: min(92vw, 480px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 600px) {
+    .stage { gap: 24px; }
+    .phase-tabs button { padding: 8px 12px; font-size: 13.5px; }
+    .primary { min-width: 136px; padding: 14px 28px; }
+    .ghost { padding: 13px 18px; }
+    .tally { justify-content: center; text-align: center; }
+  }
+  @media (max-width: 380px) {
+    .phase-tabs button { padding: 8px 8px; font-size: 13px; }
+    .controls { gap: 8px; }
+    .primary { min-width: 116px; padding: 13px 20px; font-size: 15px; }
+    .ghost { padding: 12px 14px; font-size: 14px; }
+  }
+  @media (max-height: 640px) { :root { --ring: min(60vh, 300px); } .stage { gap: 18px; } }
+</style>
+<script>
+  (function () {
+    var a = 'dark';
+    try { var s = JSON.parse(localStorage.getItem('fn.settings') || '{}'); if (s.appearance === 'light' || s.appearance === 'system') a = s.appearance; } catch (e) { }
+    if (a !== 'system') document.documentElement.setAttribute('data-appearance', a);
+  })();
+</script>
+<!-- head:end -->
+</head>
+<body data-phase="focus">
+<!-- body:start -->
+<div class="app">
+  <header class="top">
+    <div class="brand">focus.nvm</div>
+    <button class="icon-btn" id="openSettings" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="drawer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.86 1.7 1.7 0 0 0 4.31 7l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.51h.09A1.7 1.7 0 0 0 10.12 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.51 9v.09a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+    </button>
+  </header>
+
+  <main class="stage">
+    <div class="seg phase-tabs" role="tablist" aria-label="Session type">
+      <button role="tab" type="button" data-phase="focus" aria-selected="true">Focus</button>
+      <button role="tab" type="button" data-phase="short" aria-selected="false">Short break</button>
+      <button role="tab" type="button" data-phase="long" aria-selected="false">Long break</button>
+    </div>
+
+    <div class="ring-wrap">
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="48"/>
+        <circle class="bar" id="bar" cx="50" cy="50" r="48" pathLength="1"/>
+      </svg>
+      <div class="face" id="face" title="Tap to start or pause">
+        <div class="time" id="time">25:00</div>
+        <div class="sub" id="sub">Session 1 of 4</div>
+      </div>
+    </div>
+
+    <div class="dots" id="dots" aria-hidden="true"></div>
+
+    <div class="controls">
+      <button class="ghost" id="resetBtn" type="button" title="Reset (R)">Reset</button>
+      <button class="primary" id="startBtn" type="button">Start</button>
+      <button class="ghost" id="skipBtn" type="button" title="Skip (N)">Skip</button>
+    </div>
+
+    <button class="rainline" id="rainChip" type="button" title="Change when the rain plays">
+      <span class="ind" aria-hidden="true"></span><span id="rainChipText">Rain · Steady · focus only</span>
+    </button>
+  </main>
+
+  <footer class="tally" aria-label="Today">
+    <span id="tallyToday">Today · <b>0 sessions</b></span>
+    <span id="tallyWeek">This week · <b>0 sessions</b></span>
+  </footer>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">Settings</h2>
+    <button class="icon-btn" id="closeSettings" type="button" aria-label="Close settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <section class="group">
+    <h3>Timing</h3>
+    <div class="row"><label for="inFocus">Focus</label>
+      <div class="stepper"><button type="button" data-step="-1" data-for="inFocus" aria-label="Shorter focus">−</button><input id="inFocus" type="number" min="1" max="180" step="1" inputmode="numeric"><button type="button" data-step="1" data-for="inFocus" aria-label="Longer focus">+</button><span class="unit">min</span></div>
+    </div>
+    <div class="row"><label for="inShort">Short break</label>
+      <div class="stepper"><button type="button" data-step="-1" data-for="inShort" aria-label="Shorter short break">−</button><input id="inShort" type="number" min="1" max="60" step="1" inputmode="numeric"><button type="button" data-step="1" data-for="inShort" aria-label="Longer short break">+</button><span class="unit">min</span></div>
+    </div>
+    <div class="row"><label for="inLong">Long break</label>
+      <div class="stepper"><button type="button" data-step="-1" data-for="inLong" aria-label="Shorter long break">−</button><input id="inLong" type="number" min="1" max="120" step="1" inputmode="numeric"><button type="button" data-step="1" data-for="inLong" aria-label="Longer long break">+</button><span class="unit">min</span></div>
+    </div>
+    <div class="row"><label for="inCycle">Sessions before a long break</label>
+      <div class="stepper"><button type="button" data-step="-1" data-for="inCycle" aria-label="Fewer sessions">−</button><input id="inCycle" type="number" min="1" max="12" step="1" inputmode="numeric"><button type="button" data-step="1" data-for="inCycle" aria-label="More sessions">+</button><span class="unit"></span></div>
+    </div>
+    <div class="status" id="timingNote" hidden>Length changes apply to the next session.</div>
+  </section>
+
+  <section class="group">
+    <h3>Flow</h3>
+    <label class="switch"><span class="text">Start breaks automatically</span><input type="checkbox" id="inAutoBreak"><span class="track"></span></label>
+    <label class="switch"><span class="text">Start focus automatically</span><input type="checkbox" id="inAutoFocus"><span class="track"></span></label>
+  </section>
+
+  <section class="group">
+    <h3>Rain</h3>
+    <div class="seg-block"><span class="lbl">Plays during</span>
+      <div class="seg" role="radiogroup" aria-label="When rain plays">
+        <button type="button" role="radio" data-rainmode="focus" aria-checked="true">Focus only</button>
+        <button type="button" role="radio" data-rainmode="always" aria-checked="false">Focus and breaks</button>
+        <button type="button" role="radio" data-rainmode="off" aria-checked="false">Never</button>
+      </div>
+    </div>
+    <div class="seg-block"><span class="lbl">Intensity</span>
+      <div class="seg" role="radiogroup" aria-label="Rain intensity">
+        <button type="button" role="radio" data-rainlevel="light" aria-checked="false">Light</button>
+        <button type="button" role="radio" data-rainlevel="medium" aria-checked="true">Steady</button>
+        <button type="button" role="radio" data-rainlevel="heavy" aria-checked="false">Heavy</button>
+      </div>
+    </div>
+    <div class="row volume" id="volumeRow"><label for="inVolume">Volume</label><input type="range" id="inVolume" min="0" max="100" step="1"></div>
+    <div class="row" id="volumeNote" hidden><span class="lbl">Volume<small>Use the side buttons on iPhone.</small></span></div>
+    <div class="row"><span class="lbl">Preview<small>Hear the rain without starting a session.</small></span><button class="ghost small" id="listenBtn" type="button" aria-pressed="false">Listen</button></div>
+  </section>
+
+  <section class="group">
+    <h3>Alerts</h3>
+    <label class="switch"><span class="text">Chime when a session ends</span><input type="checkbox" id="inChime"><span class="track"></span></label>
+    <label class="switch"><span class="text">Notifications<small>When you are in another tab or app.</small></span><input type="checkbox" id="inNotify"><span class="track"></span></label>
+    <div class="status" id="notifyStatus" hidden></div>
+    <label class="switch"><span class="text">Keep running in the background<small>Plays silence during quiet stretches so a locked phone still chimes.</small></span><input type="checkbox" id="inKeepAlive"><span class="track"></span></label>
+  </section>
+
+  <section class="group">
+    <h3>Appearance</h3>
+    <div class="seg-block">
+      <div class="seg" role="radiogroup" aria-label="Appearance">
+        <button type="button" role="radio" data-appearance="dark" aria-checked="true">Dark</button>
+        <button type="button" role="radio" data-appearance="light" aria-checked="false">Light</button>
+        <button type="button" role="radio" data-appearance="system" aria-checked="false">System</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="group">
+    <h3>Today</h3>
+    <div class="row"><span class="lbl">Clear today's sessions<small>Saved in this browser only.</small></span><button class="ghost small" id="clearTally" type="button">Clear</button></div>
+  </section>
+
+  <footer class="drawer-foot">
+    <p id="installHint"></p>
+    <p><kbd>Space</kbd> start or pause &nbsp; <kbd>R</kbd> reset &nbsp; <kbd>N</kbd> skip &nbsp; <kbd>,</kbd> settings</p>
+  </footer>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<audio id="rainAudio" loop preload="auto"></audio>
+<audio id="silenceAudio" loop preload="auto" src="audio/silence.wav"></audio>
+<audio id="chimeFocus" preload="auto" src="audio/chime-focus.wav"></audio>
+<audio id="chimeBreak" preload="auto" src="audio/chime-break.wav"></audio>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var APP = 'focus.nvm';
+  var DEFAULTS = { focus: 25, short: 5, long: 15, cycle: 4, autoBreak: false, autoFocus: false, rainMode: 'focus', rainLevel: 'medium', volume: 50, chime: true, notify: false, keepAlive: null, appearance: 'dark' };
+  var LABELS = { focus: 'Focus', short: 'Short break', long: 'Long break' };
+  var LIMITS = { focus: [1, 180], short: [1, 60], long: [1, 120], cycle: [1, 12] };
+  var RAIN_FILES = { light: 'audio/rain-light.wav', medium: 'audio/rain-medium.wav', heavy: 'audio/rain-heavy.wav' };
+  var RAIN_NAMES = { light: 'Light', medium: 'Steady', heavy: 'Heavy' };
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isMobile = isIOS || /Android/i.test(navigator.userAgent);
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+  var store = {
+    get: function (k, fb) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  };
+
+  var settings = Object.assign({}, DEFAULTS, store.get('fn.settings', {}));
+  if (settings.keepAlive === null || settings.keepAlive === undefined) settings.keepAlive = isMobile;
+  Object.keys(LIMITS).forEach(function (k) { settings[k] = clamp(Math.round(Number(settings[k]) || DEFAULTS[k]), LIMITS[k][0], LIMITS[k][1]); });
+  if (!RAIN_FILES[settings.rainLevel]) settings.rainLevel = 'medium';
+  if (['focus', 'always', 'off'].indexOf(settings.rainMode) < 0) settings.rainMode = 'focus';
+  if (['dark', 'light', 'system'].indexOf(settings.appearance) < 0) settings.appearance = 'dark';
+  settings.volume = clamp(Number(settings.volume) || 0, 0, 100);
+
+  var tally = store.get('fn.tally', {});
+  var st = Object.assign({ phase: 'focus', running: false, endAt: null, remaining: null, cupsDone: 0 }, store.get('fn.state', {}));
+  if (!LABELS[st.phase]) st.phase = 'focus';
+  if (st.running && !(st.endAt > 0)) { st.running = false; st.endAt = null; }
+  st.cupsDone = clamp(Number(st.cupsDone) || 0, 0, settings.cycle);
+
+  var timeEl = $('time'), subEl = $('sub'), barEl = $('bar'), startBtn = $('startBtn'), dotsEl = $('dots'), toastEl = $('toast');
+  var rainAudio = $('rainAudio'), silenceAudio = $('silenceAudio'), chimeFocus = $('chimeFocus'), chimeBreak = $('chimeBreak');
+  var drawer = $('drawer'), backdrop = $('backdrop');
+  var unlocked = false, listening = false, volumeWorks = true, swReg = null, lastMins = -1, toastTimer = null, deferredInstall = null;
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function durationMs(phase) { return settings[phase] * 60000; }
+  function hasRemaining() { return st.remaining !== null && st.remaining !== undefined; }
+  function remainingMs() { if (st.running) return st.endAt - Date.now(); if (hasRemaining()) return st.remaining; return durationMs(st.phase); }
+  function fmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), r = s % 60; return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; }
+  function fmtClock(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
+  function absUrl(p) { try { return new URL(p, location.href).href; } catch (e) { return p; } }
+  function saveState() { store.set('fn.state', { phase: st.phase, running: st.running, endAt: st.endAt, remaining: st.remaining, cupsDone: st.cupsDone }); }
+  function saveSettings() { store.set('fn.settings', settings); }
+
+  /* ---------- timer ---------- */
+  function start() {
+    var rem = remainingMs(); if (rem <= 0) rem = durationMs(st.phase);
+    st.endAt = Date.now() + rem; st.running = true; st.remaining = null;
+    unlockAudio(); render(); saveState();
+  }
+  function pause() { st.remaining = Math.max(0, remainingMs()); st.running = false; st.endAt = null; render(); updateAudio(); saveState(); }
+  function toggle() { if (st.running) pause(); else start(); }
+  function reset() { st.running = false; st.endAt = null; st.remaining = null; render(); updateAudio(); saveState(); }
+  function setPhase(phase) { st.phase = phase; st.running = false; st.endAt = null; st.remaining = null; render(); updateAudio(); saveState(); }
+
+  function advance(completed, late) {
+    var was = st.phase, next;
+    if (was === 'focus') {
+      st.cupsDone = Math.min(settings.cycle, st.cupsDone + 1);
+      if (completed) addTally(settings.focus);
+      next = st.cupsDone >= settings.cycle ? 'long' : 'short';
+    } else {
+      if (was === 'long' || st.cupsDone >= settings.cycle) st.cupsDone = 0;
+      next = 'focus';
+    }
+    st.phase = next; st.running = false; st.endAt = null; st.remaining = null;
+    if (completed) {
+      if (settings.chime) playChime(was === 'focus' ? chimeFocus : chimeBreak);
+      notify(was, next);
+      var auto = next === 'focus' ? settings.autoFocus : settings.autoBreak;
+      if (auto && !late) { st.endAt = Date.now() + durationMs(next); st.running = true; }
+      toast(was === 'focus'
+        ? 'Focus done. ' + (next === 'long' ? 'Long break, ' : 'Break, ') + settings[next] + ' min.'
+        : 'Break over. Session ' + (st.cupsDone + 1) + ' of ' + settings.cycle + '.');
+    }
+    render(); updateAudio(); saveState();
+  }
+
+  function tick() {
+    if (st.running) {
+      var rem = remainingMs();
+      if (rem <= 0) { advance(true, rem < -8000); return; }
+    }
+    renderTime();
+  }
+
+  /* ---------- rendering ---------- */
+  function renderTime() {
+    var rem = remainingMs(); var total = durationMs(st.phase); var txt = fmt(rem);
+    if (timeEl.textContent !== txt) timeEl.textContent = txt;
+    var frac = total > 0 ? clamp(rem / total, 0, 1) : 0;
+    barEl.style.strokeDashoffset = String(1 - frac);
+    var sub = st.running ? 'Ends ' + fmtClock(st.endAt) : hasRemaining() ? 'Paused' : (st.phase === 'focus' ? 'Session ' + Math.min(st.cupsDone + 1, settings.cycle) + ' of ' + settings.cycle : LABELS[st.phase]);
+    if (subEl.textContent !== sub) subEl.textContent = sub;
+    var title = st.running ? txt + ' · ' + LABELS[st.phase] : APP;
+    if (document.title !== title) document.title = title;
+    var mins = Math.ceil(Math.max(0, rem) / 60000);
+    if (mins !== lastMins) { lastMins = mins; updateMediaSession(); }
+  }
+  function render() {
+    document.body.dataset.phase = st.phase;
+    document.body.classList.toggle('running', st.running);
+    document.body.classList.toggle('paused', !st.running && hasRemaining());
+    startBtn.textContent = st.running ? 'Pause' : (hasRemaining() ? 'Resume' : 'Start');
+    Array.prototype.forEach.call(document.querySelectorAll('.phase-tabs [role="tab"]'), function (b) { b.setAttribute('aria-selected', String(b.dataset.phase === st.phase)); });
+    var html = '';
+    for (var i = 0; i < settings.cycle; i++) {
+      var cls = 'dot'; if (i < st.cupsDone) cls += ' done'; else if (i === st.cupsDone && st.phase === 'focus') cls += ' now';
+      html += '<span class="' + cls + '"></span>';
+    }
+    dotsEl.innerHTML = html;
+    $('rainChipText').textContent = settings.rainMode === 'off' ? 'Rain off' : 'Rain · ' + RAIN_NAMES[settings.rainLevel] + (settings.rainMode === 'always' ? ' · focus and breaks' : ' · focus only');
+    $('timingNote').hidden = !(st.running || hasRemaining());
+    renderTally(); renderTime();
+  }
+
+  /* ---------- tally ---------- */
+  function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function addTally(mins) {
+    var k = dayKey(new Date()); var t = tally[k] || { cups: 0, minutes: 0 };
+    t.cups += 1; t.minutes += mins; tally[k] = t;
+    var cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30); var ck = dayKey(cutoff);
+    Object.keys(tally).forEach(function (key) { if (key < ck) delete tally[key]; });
+    store.set('fn.tally', tally);
+  }
+  function fmtMinutes(m) { if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return r ? h + ' h ' + r + ' min' : h + ' h'; }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function renderTally() {
+    var now = new Date(); var t = tally[dayKey(now)] || { cups: 0, minutes: 0 };
+    var week = 0, weekMin = 0;
+    for (var i = 0; i < 7; i++) { var d = new Date(now); d.setDate(now.getDate() - i); var e = tally[dayKey(d)]; if (e) { week += e.cups; weekMin += e.minutes; } }
+    $('tallyToday').innerHTML = 'Today · <b>' + plural(t.cups, 'session') + '</b>' + (t.minutes ? ' · ' + fmtMinutes(t.minutes) : '');
+    $('tallyWeek').innerHTML = 'This week · <b>' + plural(week, 'session') + '</b>' + (weekMin ? ' · ' + fmtMinutes(weekMin) : '');
+  }
+
+  /* ---------- audio ---------- */
+  function shouldRain() { return st.running && settings.rainMode !== 'off' && (settings.rainMode === 'always' || st.phase === 'focus'); }
+  function unlockAudio() {
+    if (unlocked) { updateAudio(); return; }
+    unlocked = true;
+    var els = [chimeFocus, chimeBreak, silenceAudio, rainAudio], pending = [];
+    els.forEach(function (el) {
+      try {
+        el.muted = true;
+        var p = el.play();
+        if (p && p.then) pending.push(p.then(function () { el.pause(); try { el.currentTime = 0; } catch (e) { } el.muted = false; }).catch(function () { el.muted = false; }));
+        else { el.pause(); el.muted = false; }
+      } catch (e) { el.muted = false; }
+    });
+    Promise.all(pending).then(updateAudio, updateAudio);
+  }
+  var fades = {};
+  function setVol(el, v) { try { el.volume = v; } catch (e) { } }
+  function fadeTo(el, key, target, ms, thenPause) {
+    if (fades[key]) { clearInterval(fades[key]); delete fades[key]; }
+    if (!volumeWorks) { if (thenPause) el.pause(); return; }
+    var from = el.paused ? 0 : el.volume, t0 = Date.now();
+    if (el.paused) setVol(el, 0);
+    fades[key] = setInterval(function () {
+      var k = Math.min(1, (Date.now() - t0) / ms); setVol(el, from + (target - from) * k);
+      if (k >= 1) { clearInterval(fades[key]); delete fades[key]; if (thenPause) el.pause(); }
+    }, 40);
+  }
+  function updateAudio() {
+    var rainOn = listening || shouldRain();
+    document.body.classList.toggle('rain-on', rainOn);
+    if (rainOn) {
+      var want = RAIN_FILES[settings.rainLevel];
+      if (rainAudio.getAttribute('src') !== want) { rainAudio.setAttribute('src', want); rainAudio.load(); }
+      if (rainAudio.paused) {
+        if (unlocked) { fadeTo(rainAudio, 'rain', settings.volume / 100, 1400, false); rainAudio.play().catch(resumeHint); }
+        else resumeHint();
+      } else fadeTo(rainAudio, 'rain', settings.volume / 100, 600, false);
+    } else if (!rainAudio.paused) {
+      fadeTo(rainAudio, 'rain', 0, 1600, true);
+    }
+    var keep = settings.keepAlive && st.running && !rainOn;
+    if (keep) { if (silenceAudio.paused && unlocked) silenceAudio.play().catch(function () { }); }
+    else if (!silenceAudio.paused) silenceAudio.pause();
+    updateMediaSession();
+  }
+  var hintShown = false;
+  function resumeHint() {
+    if (!st.running && !listening) return;
+    if (!hintShown) { hintShown = true; toast('Tap anywhere to let the rain play'); }
+    var once = function () { document.removeEventListener('pointerdown', once, true); unlockAudio(); };
+    document.addEventListener('pointerdown', once, true);
+  }
+  function playChime(el) {
+    try { el.pause(); el.currentTime = 0; } catch (e) { }
+    setVol(el, volumeWorks ? clamp(0.45 + settings.volume / 100 * 0.55, 0, 1) : 1);
+    try { var p = el.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+  }
+  function updateMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      var ms = navigator.mediaSession;
+      ms.playbackState = st.running ? 'playing' : 'paused';
+      var mins = Math.ceil(Math.max(0, remainingMs()) / 60000);
+      ms.metadata = new MediaMetadata({
+        title: st.running ? LABELS[st.phase] + ' · ' + mins + ' min left' : LABELS[st.phase] + ' · paused',
+        artist: APP,
+        album: document.body.classList.contains('rain-on') ? RAIN_NAMES[settings.rainLevel] + ' rain' : 'Quiet',
+        artwork: [{ src: absUrl('icons/icon-512.png'), sizes: '512x512', type: 'image/png' }, { src: absUrl('icons/icon-192.png'), sizes: '192x192', type: 'image/png' }]
+      });
+    } catch (e) { }
+  }
+  if ('mediaSession' in navigator) {
+    [['play', start], ['pause', pause], ['nexttrack', function () { advance(false, false); }], ['previoustrack', reset], ['stop', pause]].forEach(function (pair) {
+      try { navigator.mediaSession.setActionHandler(pair[0], pair[1]); } catch (e) { }
+    });
+  }
+
+  /* ---------- notifications ---------- */
+  function notify(was, next) {
+    if (!settings.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (document.visibilityState === 'visible' && document.hasFocus()) return;
+    var title = was === 'focus' ? 'Focus session done' : 'Break over';
+    var body = was === 'focus' ? 'Take a ' + settings[next] + '-minute ' + (next === 'long' ? 'long ' : '') + 'break.' : 'Back to focus for ' + settings.focus + ' minutes.';
+    var opts = { body: body, icon: absUrl('icons/icon-192.png'), badge: absUrl('icons/icon-192.png'), tag: 'focus-nvm', renotify: true, silent: !!settings.chime };
+    if (swReg && swReg.showNotification) { swReg.showNotification(title, opts).catch(function () { plainNotification(title, opts); }); }
+    else plainNotification(title, opts);
+  }
+  function plainNotification(title, opts) { try { var n = new Notification(title, opts); n.onclick = function () { window.focus(); n.close(); }; } catch (e) { } }
+  function enableNotify(cb) {
+    if (!('Notification' in window)) { cb(false, isIOS && !standalone ? 'On iPhone, notifications need the app added to the Home Screen.' : 'Notifications are not available in this browser.'); return; }
+    var done = function (p) { cb(p === 'granted', p === 'granted' ? 'Notifications on.' : 'Notifications are blocked for this site. Allow them in the browser settings.'); };
+    if (Notification.permission === 'default') { try { var r = Notification.requestPermission(done); if (r && r.then) r.then(done); } catch (e) { done('denied'); } }
+    else done(Notification.permission);
+  }
+
+  /* ---------- appearance ---------- */
+  function applyAppearance() {
+    var root = document.documentElement;
+    if (settings.appearance === 'system') root.removeAttribute('data-appearance'); else root.setAttribute('data-appearance', settings.appearance);
+    var meta = $('themeColor');
+    if (meta) { try { meta.setAttribute('content', getComputedStyle(document.body).backgroundColor); } catch (e) { } }
+  }
+
+  /* ---------- settings UI ---------- */
+  function syncSettingsUI() {
+    ['focus', 'short', 'long', 'cycle'].forEach(function (k) { $('in' + k.charAt(0).toUpperCase() + k.slice(1)).value = settings[k]; });
+    $('inAutoBreak').checked = settings.autoBreak; $('inAutoFocus').checked = settings.autoFocus;
+    $('inChime').checked = settings.chime; $('inNotify').checked = settings.notify; $('inKeepAlive').checked = settings.keepAlive;
+    $('inVolume').value = settings.volume;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rainmode]'), function (b) { b.setAttribute('aria-checked', String(b.dataset.rainmode === settings.rainMode)); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rainlevel]'), function (b) { b.setAttribute('aria-checked', String(b.dataset.rainlevel === settings.rainLevel)); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-appearance]'), function (b) { if (b.tagName === 'BUTTON') b.setAttribute('aria-checked', String(b.dataset.appearance === settings.appearance)); });
+    $('volumeRow').hidden = !volumeWorks; $('volumeNote').hidden = volumeWorks;
+    var hint = $('installHint');
+    if (standalone) hint.innerHTML = '<b>Installed.</b> Works offline once the sounds have loaded.';
+    else if (isIOS) hint.innerHTML = '<b>iPhone:</b> in Safari tap Share, then <b>Add to Home Screen</b>. Open it from there for a full-screen app that keeps playing in the background.';
+    else if (deferredInstall) hint.innerHTML = '<button class="ghost small" id="installBtn" type="button">Install as an app</button>';
+    else hint.innerHTML = 'Open this page on any device to use it there. On a phone, add it to the Home Screen.';
+    var ib = $('installBtn'); if (ib) ib.addEventListener('click', function () { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } });
+  }
+  function commitNumber(key) {
+    var input = $('in' + key.charAt(0).toUpperCase() + key.slice(1));
+    var v = clamp(Math.round(Number(input.value) || settings[key]), LIMITS[key][0], LIMITS[key][1]);
+    input.value = v;
+    if (v === settings[key]) return;
+    settings[key] = v; saveSettings();
+    if (key === 'cycle') { if (st.cupsDone >= v) st.cupsDone = st.phase === 'focus' ? 0 : v; saveState(); }
+    render();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.stepper input'), function (input) {
+    var key = input.id.slice(2).toLowerCase();
+    input.addEventListener('change', function () { commitNumber(key); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') input.blur(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.stepper button'), function (b) {
+    b.addEventListener('click', function () {
+      var input = $(b.dataset['for']); var key = input.id.slice(2).toLowerCase();
+      input.value = clamp((Number(input.value) || settings[key]) + Number(b.dataset.step), LIMITS[key][0], LIMITS[key][1]); commitNumber(key);
+    });
+  });
+  $('inAutoBreak').addEventListener('change', function (e) { settings.autoBreak = e.target.checked; saveSettings(); });
+  $('inAutoFocus').addEventListener('change', function (e) { settings.autoFocus = e.target.checked; saveSettings(); });
+  $('inChime').addEventListener('change', function (e) { settings.chime = e.target.checked; saveSettings(); if (settings.chime) { unlockAudio(); playChime(chimeFocus); } });
+  $('inKeepAlive').addEventListener('change', function (e) { settings.keepAlive = e.target.checked; saveSettings(); updateAudio(); });
+  $('inNotify').addEventListener('change', function (e) {
+    var status = $('notifyStatus');
+    if (!e.target.checked) { settings.notify = false; saveSettings(); status.hidden = true; return; }
+    enableNotify(function (ok, msg) { settings.notify = ok; e.target.checked = ok; saveSettings(); status.textContent = msg; status.hidden = false; });
+  });
+  $('inVolume').addEventListener('input', function (e) { settings.volume = Number(e.target.value); if (!rainAudio.paused) { if (fades.rain) { clearInterval(fades.rain); delete fades.rain; } setVol(rainAudio, settings.volume / 100); } });
+  $('inVolume').addEventListener('change', saveSettings);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rainmode]'), function (b) { b.addEventListener('click', function () { setRainMode(b.dataset.rainmode, false); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rainlevel]'), function (b) {
+    b.addEventListener('click', function () { settings.rainLevel = b.dataset.rainlevel; saveSettings(); syncSettingsUI(); render(); updateAudio(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('button[data-appearance]'), function (b) {
+    b.addEventListener('click', function () { settings.appearance = b.dataset.appearance; saveSettings(); applyAppearance(); syncSettingsUI(); });
+  });
+  function setRainMode(mode, announce) {
+    settings.rainMode = mode; saveSettings(); syncSettingsUI(); render(); updateAudio();
+    if (announce) toast(mode === 'focus' ? 'Rain during focus only' : mode === 'always' ? 'Rain during focus and breaks' : 'Rain off');
+  }
+  $('rainChip').addEventListener('click', function () { setRainMode(settings.rainMode === 'focus' ? 'always' : settings.rainMode === 'always' ? 'off' : 'focus', true); });
+  $('listenBtn').addEventListener('click', function () {
+    listening = !listening; this.setAttribute('aria-pressed', String(listening)); this.textContent = listening ? 'Stop' : 'Listen';
+    if (listening) unlockAudio(); else updateAudio();
+  });
+  var clearArmed = null;
+  $('clearTally').addEventListener('click', function () {
+    var b = this;
+    if (clearArmed) { clearTimeout(clearArmed); clearArmed = null; delete tally[dayKey(new Date())]; store.set('fn.tally', tally); b.textContent = 'Clear'; renderTally(); toast('Today cleared'); return; }
+    b.textContent = 'Tap again to confirm'; clearArmed = setTimeout(function () { b.textContent = 'Clear'; clearArmed = null; }, 3000);
+  });
+
+  /* ---------- drawer ---------- */
+  var lastFocus = null;
+  function openDrawer() { lastFocus = document.activeElement; document.body.classList.add('drawer-open'); drawer.setAttribute('aria-hidden', 'false'); try { drawer.inert = false; } catch (e) { } syncSettingsUI(); setTimeout(function () { $('closeSettings').focus(); }, 60); }
+  function closeDrawer() {
+    document.body.classList.remove('drawer-open'); drawer.setAttribute('aria-hidden', 'true'); try { drawer.inert = true; } catch (e) { }
+    if (listening) { listening = false; $('listenBtn').setAttribute('aria-pressed', 'false'); $('listenBtn').textContent = 'Listen'; updateAudio(); }
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  try { drawer.inert = true; } catch (e) { }
+  $('openSettings').addEventListener('click', openDrawer);
+  $('closeSettings').addEventListener('click', closeDrawer);
+  backdrop.addEventListener('click', closeDrawer);
+
+  /* ---------- controls ---------- */
+  startBtn.addEventListener('click', toggle);
+  $('face').addEventListener('click', toggle);
+  $('resetBtn').addEventListener('click', reset);
+  $('skipBtn').addEventListener('click', function () { advance(false, false); });
+  Array.prototype.forEach.call(document.querySelectorAll('.phase-tabs [role="tab"]'), function (b) { b.addEventListener('click', function () { setPhase(b.dataset.phase); }); });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (e.key === 'Escape') { if (document.body.classList.contains('drawer-open')) closeDrawer(); return; }
+    if (tag === 'input' || tag === 'textarea' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Space' && tag !== 'button') { e.preventDefault(); toggle(); }
+    else if (e.key === 'r' || e.key === 'R') reset();
+    else if (e.key === 'n' || e.key === 'N') advance(false, false);
+    else if (e.key === ',') { if (document.body.classList.contains('drawer-open')) closeDrawer(); else openDrawer(); }
+  });
+  document.addEventListener('visibilitychange', function () { tick(); if (document.visibilityState === 'visible') updateAudio(); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; if (document.body.classList.contains('drawer-open')) syncSettingsUI(); });
+  if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyAppearance); } catch (e) { } }
+
+  function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 3000); }
+
+  /* ---------- boot ---------- */
+  try { rainAudio.volume = 0.5; volumeWorks = Math.abs(rainAudio.volume - 0.5) < 0.01; } catch (e) { volumeWorks = false; }
+  rainAudio.setAttribute('src', RAIN_FILES[settings.rainLevel]);
+  applyAppearance(); syncSettingsUI(); render();
+  if (st.running) updateAudio(); else updateMediaSession();
+  setInterval(tick, 250);
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; }).catch(function () { });
+    });
+  }
+})();
+</script>
+<!-- body:end -->
+</body>
+</html>
