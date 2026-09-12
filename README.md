@@ -59,9 +59,22 @@ background.
   phone still fires the break-over chime.
 - Appearance: Dark (default), Light, or System.
 - Footer: today's sessions and minutes, a 12-week heatmap with one cell per day shaded by
-  focus time (under 30 min, under 1.5 h, under 3 h, 3 h or more), the current streak of
-  days with at least one finished focus session, and this week's total. History is kept
-  in the browser for 400 days.
+  focus time (under 30 min, under 1.5 h, under 3 h, 3 h or more; relative to your goal if
+  you set one), the current streak, and this week's total. Tap a cell for that day's
+  detail. A one-line summary of last week appears on Mondays until you tap it away.
+- Progress settings, all optional: a daily goal in sessions or hours; which weekdays count
+  toward the streak and whether a day needs any session or the goal met; session labels
+  (tap under the dots, recent labels offered as chips); an interruption counter while
+  focusing; partial credit for a focus session abandoned after N minutes; the weekly line;
+  and a switch to hide the footer entirely.
+- Every finished focus session is logged with start time, length, label and interruptions.
+  A finished session's toast has a "Don't count" undo for when you were not really there.
+- History: total focus, longest streak, best day, the two-hour window you focus in most,
+  this week by label, "Copy history" (a link that merges daily totals into another
+  device), and CSV export of the session log. Kept in the browser for 400 days.
+- Hold the Start button for a one-off session length (10 to 90 minutes) that leaves your
+  defaults alone.
+- Settings → Feedback opens a prefilled GitHub issue on the project for feature requests.
 - Timing is deadline-based, so a throttled tab or a sleeping phone does not drift, and a
   running session survives a page reload. The ring empties as time passes and the line
   under the digits shows when the session ends.
