@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- head:start -->
 <title>focus.nvm</title>
-<meta name="description" content="A minimal Pomodoro timer with rain.">
+<meta name="description" content="A minimal Pomodoro timer with rain and other background sounds.">
 <meta name="theme-color" id="themeColor" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -81,24 +81,26 @@
   .icon-btn:hover { color: var(--fg); background: var(--fill); }
   .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 8px 0 16px; }
+  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 8px 0 16px; }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px; border-radius: 10px; background: var(--fill); }
-  .seg button { padding: 7px 10px; min-width: 0; border-radius: 8px; color: var(--fg-2); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .2s, color .2s; }
+  .seg button { padding: 7px 10px; min-width: 0; border-radius: 8px; color: var(--fg-2); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .2s, color .2s; position: relative; }
   .seg button:hover { color: var(--fg); }
   .seg button[aria-selected="true"], .seg button[aria-checked="true"] { background: var(--seg-on); color: var(--fg); }
   .phase-tabs { border-radius: 999px; max-width: 100%; }
   .phase-tabs button { border-radius: 999px; padding: 8px 16px; }
+  .phase-tabs button.live::after { content: ""; position: absolute; top: 7px; right: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--fg); }
 
   .ring-wrap { position: relative; width: var(--ring); height: var(--ring); display: grid; place-items: center; }
   .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
   .ring .track { fill: none; stroke: var(--hair); stroke-width: .35; }
   .ring .bar { fill: none; stroke: var(--fg); stroke-width: .5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .25s linear, opacity .4s; }
   body.paused .ring .bar { opacity: .45; }
+  body.peeking .ring .bar { opacity: .2; transition: opacity .4s; }
   @media (prefers-reduced-motion: reduce) { .ring .bar { transition: none; } }
   .face { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; }
   .time { font-size: calc(var(--ring) * .25); font-weight: 200; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--fg); transition: opacity .3s; }
-  body.paused .time { opacity: .7; }
-  .sub { font-size: 14px; color: var(--fg-2); letter-spacing: .01em; min-height: 20px; font-variant-numeric: tabular-nums; }
+  body.paused .time, body.peeking .time { opacity: .7; }
+  .sub { font-size: 14px; color: var(--fg-2); letter-spacing: .01em; min-height: 20px; font-variant-numeric: tabular-nums; text-align: center; }
 
   .dots { display: flex; gap: 10px; margin-top: -8px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--hair); transition: background .4s, border-color .4s; }
@@ -106,17 +108,20 @@
   .dot.now { border-color: var(--fg); }
 
   .controls { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; max-width: 100%; }
-  .primary { min-width: 150px; padding: 15px 34px; border-radius: 999px; background: var(--inv-bg); color: var(--inv-fg); font-weight: 600; font-size: 16px; letter-spacing: .01em; transition: transform .12s, opacity .2s; }
+  .primary { min-width: 150px; padding: 15px 34px; border-radius: 999px; background: var(--inv-bg); color: var(--inv-fg); font-weight: 600; font-size: 16px; letter-spacing: .01em; transition: transform .12s, opacity .2s; white-space: nowrap; }
   .primary:hover { opacity: .9; }
   .primary:active { transform: scale(.98); }
   .ghost { padding: 14px 22px; border-radius: 999px; border: 1px solid var(--hair); color: var(--fg-2); font-size: 15px; font-weight: 500; transition: border-color .2s, color .2s; }
   .ghost:hover { border-color: var(--fg-3); color: var(--fg); }
-  .ghost.small { padding: 8px 14px; font-size: 14px; }
+  .ghost.small { padding: 8px 14px; font-size: 14px; white-space: nowrap; }
 
-  .rainline { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 999px; color: var(--fg-3); font-size: 13.5px; letter-spacing: .01em; transition: color .2s; margin-top: -8px; }
-  .rainline:hover { color: var(--fg-2); }
-  .rainline .ind { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--fg-3); transition: background .5s, border-color .5s; }
-  body.rain-on .rainline .ind { background: var(--fg); border-color: var(--fg); }
+  .soundline { display: inline-flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 999px; color: var(--fg-3); font-size: 13.5px; letter-spacing: .01em; transition: color .2s; margin-top: -8px; }
+  .soundline:hover { color: var(--fg-2); }
+  .soundline .ind { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--fg-3); transition: background .5s, border-color .5s; }
+  body.sound-on .soundline .ind { background: var(--fg); border-color: var(--fg); }
+
+  .quote { max-width: 38ch; padding: 6px 12px; border-radius: 10px; color: var(--fg-2); font-size: 15px; line-height: 1.45; text-align: center; text-wrap: balance; margin-top: -10px; transition: color .2s; }
+  .quote:hover { color: var(--fg); }
 
   .tally { display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--hair); color: var(--fg-3); font-size: 13px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
   .tally b { font-weight: 500; color: var(--fg-2); }
@@ -140,7 +145,7 @@
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 6px 0; border-top: 1px solid var(--hair); }
   .group h3 + .row, .group h3 + .switch, .group h3 + .seg-block { border-top: 0; }
   .row label, .row .lbl { color: var(--fg); font-size: 15.5px; }
-  .row small, .switch small { display: block; font-size: 13px; color: var(--fg-3); line-height: 1.35; margin-top: 1px; }
+  .row small, .switch small, .seg-block small { display: block; font-size: 13px; color: var(--fg-3); line-height: 1.35; margin-top: 1px; }
   .stepper { display: inline-flex; align-items: center; gap: 2px; }
   .stepper button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--hair); color: var(--fg-2); font-size: 20px; line-height: 1; display: grid; place-items: center; transition: border-color .2s, color .2s; }
   .stepper button:hover { border-color: var(--fg-3); color: var(--fg); }
@@ -159,6 +164,10 @@
   .seg-block { padding: 10px 0 12px; border-top: 1px solid var(--hair); }
   .seg-block .lbl { display: block; font-size: 15.5px; color: var(--fg); margin-bottom: 10px; }
   .drawer .seg button { padding: 7px 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 7px 13px; border-radius: 999px; border: 1px solid var(--hair); color: var(--fg-2); font-size: 14px; font-weight: 500; transition: border-color .2s, color .2s, background .2s; }
+  .chip:hover { border-color: var(--fg-3); color: var(--fg); }
+  .chip[aria-checked="true"] { background: var(--inv-bg); color: var(--inv-fg); border-color: var(--inv-bg); }
   .volume input[type="range"] { width: 170px; accent-color: var(--fg); }
   .status { font-size: 13px; color: var(--fg-3); padding: 0 0 8px; }
   .drawer-foot { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: 13px; color: var(--fg-3); line-height: 1.5; }
@@ -174,7 +183,7 @@
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   @media (max-width: 600px) {
-    .stage { gap: 24px; }
+    .stage { gap: 22px; }
     .phase-tabs button { padding: 8px 12px; font-size: 13.5px; }
     .primary { min-width: 136px; padding: 14px 28px; }
     .ghost { padding: 13px 18px; }
@@ -186,7 +195,7 @@
     .primary { min-width: 116px; padding: 13px 20px; font-size: 15px; }
     .ghost { padding: 12px 14px; font-size: 14px; }
   }
-  @media (max-height: 640px) { :root { --ring: min(60vh, 300px); } .stage { gap: 18px; } }
+  @media (max-height: 640px) { :root { --ring: min(60vh, 300px); } .stage { gap: 16px; } }
 </style>
 <script>
   (function () {
@@ -233,9 +242,11 @@
       <button class="ghost" id="skipBtn" type="button" title="Skip (N)">Skip</button>
     </div>
 
-    <button class="rainline" id="rainChip" type="button" title="Change when the rain plays">
-      <span class="ind" aria-hidden="true"></span><span id="rainChipText">Rain · Steady · focus only</span>
+    <button class="soundline" id="soundChip" type="button" title="Change when the sound plays">
+      <span class="ind" aria-hidden="true"></span><span id="soundChipText">Rain · Steady · focus only</span>
     </button>
+
+    <button class="quote" id="quote" type="button" title="Another line"></button>
   </main>
 
   <footer class="tally" aria-label="Today">
@@ -255,6 +266,13 @@
 
   <section class="group">
     <h3>Timing</h3>
+    <div class="seg-block"><span class="lbl">Presets<small>Focus · short break · long break</small></span>
+      <div class="seg" role="radiogroup" aria-label="Timing presets" id="presetSeg">
+        <button type="button" role="radio" data-preset="0" aria-checked="false">25 · 5 · 15</button>
+        <button type="button" role="radio" data-preset="1" aria-checked="false">50 · 10 · 20</button>
+        <button type="button" role="radio" data-preset="2" aria-checked="false">90 · 20 · 30</button>
+      </div>
+    </div>
     <div class="row"><label for="inFocus">Focus</label>
       <div class="stepper"><button type="button" data-step="-1" data-for="inFocus" aria-label="Shorter focus">−</button><input id="inFocus" type="number" min="1" max="180" step="1" inputmode="numeric"><button type="button" data-step="1" data-for="inFocus" aria-label="Longer focus">+</button><span class="unit">min</span></div>
     </div>
@@ -268,6 +286,8 @@
       <div class="stepper"><button type="button" data-step="-1" data-for="inCycle" aria-label="Fewer sessions">−</button><input id="inCycle" type="number" min="1" max="12" step="1" inputmode="numeric"><button type="button" data-step="1" data-for="inCycle" aria-label="More sessions">+</button><span class="unit"></span></div>
     </div>
     <div class="status" id="timingNote" hidden>Length changes apply to the next session.</div>
+    <div class="row"><span class="lbl">My default<small id="defaultNote"></small></span><button class="ghost small" id="saveDefault" type="button">Save current as default</button></div>
+    <div class="row"><span class="lbl">Same setup on another device<small>Open the link there once and it adopts these defaults.</small></span><button class="ghost small" id="copyLink" type="button">Copy link</button></div>
   </section>
 
   <section class="group">
@@ -277,15 +297,18 @@
   </section>
 
   <section class="group">
-    <h3>Rain</h3>
+    <h3>Sound</h3>
     <div class="seg-block"><span class="lbl">Plays during</span>
-      <div class="seg" role="radiogroup" aria-label="When rain plays">
-        <button type="button" role="radio" data-rainmode="focus" aria-checked="true">Focus only</button>
-        <button type="button" role="radio" data-rainmode="always" aria-checked="false">Focus and breaks</button>
-        <button type="button" role="radio" data-rainmode="off" aria-checked="false">Never</button>
+      <div class="seg" role="radiogroup" aria-label="When the sound plays">
+        <button type="button" role="radio" data-soundmode="focus" aria-checked="true">Focus only</button>
+        <button type="button" role="radio" data-soundmode="always" aria-checked="false">Focus and breaks</button>
+        <button type="button" role="radio" data-soundmode="off" aria-checked="false">Never</button>
       </div>
     </div>
-    <div class="seg-block"><span class="lbl">Intensity</span>
+    <div class="seg-block"><span class="lbl">Sound</span>
+      <div class="chips" role="radiogroup" aria-label="Background sound" id="soundChips"></div>
+    </div>
+    <div class="seg-block" id="rainLevelBlock"><span class="lbl">Rain intensity</span>
       <div class="seg" role="radiogroup" aria-label="Rain intensity">
         <button type="button" role="radio" data-rainlevel="light" aria-checked="false">Light</button>
         <button type="button" role="radio" data-rainlevel="medium" aria-checked="true">Steady</button>
@@ -294,7 +317,7 @@
     </div>
     <div class="row volume" id="volumeRow"><label for="inVolume">Volume</label><input type="range" id="inVolume" min="0" max="100" step="1"></div>
     <div class="row" id="volumeNote" hidden><span class="lbl">Volume<small>Use the side buttons on iPhone.</small></span></div>
-    <div class="row"><span class="lbl">Preview<small>Hear the rain without starting a session.</small></span><button class="ghost small" id="listenBtn" type="button" aria-pressed="false">Listen</button></div>
+    <div class="row"><span class="lbl">Preview<small>Hear the sound without starting a session.</small></span><button class="ghost small" id="listenBtn" type="button" aria-pressed="false">Listen</button></div>
   </section>
 
   <section class="group">
@@ -314,6 +337,7 @@
         <button type="button" role="radio" data-appearance="system" aria-checked="false">System</button>
       </div>
     </div>
+    <label class="switch"><span class="text">Motivation line<small>A short push under the timer. Tap it for another.</small></span><input type="checkbox" id="inQuotes"><span class="track"></span></label>
   </section>
 
   <section class="group">
@@ -329,7 +353,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<audio id="rainAudio" loop preload="auto"></audio>
+<audio id="bgAudio" loop preload="auto"></audio>
 <audio id="silenceAudio" loop preload="auto" src="audio/silence.wav"></audio>
 <audio id="chimeFocus" preload="auto" src="audio/chime-focus.wav"></audio>
 <audio id="chimeBreak" preload="auto" src="audio/chime-break.wav"></audio>
@@ -339,11 +363,82 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var APP = 'focus.nvm';
-  var DEFAULTS = { focus: 25, short: 5, long: 15, cycle: 4, autoBreak: false, autoFocus: false, rainMode: 'focus', rainLevel: 'medium', volume: 50, chime: true, notify: false, keepAlive: null, appearance: 'dark' };
   var LABELS = { focus: 'Focus', short: 'Short break', long: 'Long break' };
+  var SHORT = { focus: 'focus', short: 'break', long: 'long break' };
   var LIMITS = { focus: [1, 180], short: [1, 60], long: [1, 120], cycle: [1, 12] };
+  var TIMING = ['focus', 'short', 'long', 'cycle'];
   var RAIN_FILES = { light: 'audio/rain-light.wav', medium: 'audio/rain-medium.wav', heavy: 'audio/rain-heavy.wav' };
   var RAIN_NAMES = { light: 'Light', medium: 'Steady', heavy: 'Heavy' };
+  var SOUNDS = [
+    { id: 'rain', name: 'Rain' },
+    { id: 'balanced', name: 'Balanced noise', file: 'audio/balanced.wav' },
+    { id: 'bright', name: 'Bright noise', file: 'audio/bright.wav' },
+    { id: 'dark', name: 'Dark noise', file: 'audio/dark.wav' },
+    { id: 'ocean', name: 'Ocean', file: 'audio/ocean.wav' },
+    { id: 'stream', name: 'Stream', file: 'audio/stream.wav' },
+    { id: 'night', name: 'Night', file: 'audio/night.wav' },
+    { id: 'fire', name: 'Fire', file: 'audio/fire.wav' },
+    { id: 'babble', name: 'Babble', file: 'audio/babble.wav' },
+    { id: 'steam', name: 'Steam', file: 'audio/steam.wav' },
+    { id: 'airplane', name: 'Airplane', file: 'audio/airplane.wav' },
+    { id: 'boat', name: 'Boat', file: 'audio/boat.wav' },
+    { id: 'bus', name: 'Bus', file: 'audio/bus.wav' },
+    { id: 'train', name: 'Train', file: 'audio/train.wav' },
+    { id: 'roof', name: 'Rain on roof', file: 'audio/roof.wav' },
+    { id: 'quiet', name: 'Quiet night', file: 'audio/quiet-night.wav' }
+  ];
+  var PRESETS = [{ focus: 25, short: 5, long: 15, cycle: 4 }, { focus: 50, short: 10, long: 20, cycle: 3 }, { focus: 90, short: 20, long: 30, cycle: 2 }];
+  var FOCUS_LINES = [
+    'Stay hard.',
+    'Who’s gonna carry the boats?',
+    'Don’t stop when you’re tired. Stop when you’re done.',
+    'Be uncommon amongst uncommon people.',
+    'Callous your mind.',
+    'Get comfortable being uncomfortable.',
+    'Nobody cares. Work harder.',
+    'When your mind says you’re done, you’re at forty percent.',
+    'Nobody is coming to save you. Sit down and start.',
+    'The work does not care how you feel about it.',
+    'You said you would. Prove it.',
+    'Comfort is the enemy. Pick up the weight.',
+    'Motivation is a mood. Discipline is a decision.',
+    'Do the thing you keep avoiding. Right now.',
+    'Tired is a feeling, not a reason.',
+    'One more session than yesterday.',
+    'Earn the break.',
+    'Silence the excuse. Start the work.',
+    'Hard now, or harder later.',
+    'You are capable of more than this. Show it.',
+    'Show up when you don’t feel like it. Especially then.',
+    'The clock is running. Are you?',
+    'Discomfort is where you grow. Stay there.',
+    'Nobody claps for the work. Do it anyway.',
+    'Attack the task. Don’t negotiate with it.',
+    'Be the person who finishes.',
+    'You don’t need a good day. You need a done day.',
+    'Small session, full effort.',
+    'Outwork the doubt.',
+    'Stop counting minutes. Start using them.',
+    'The mind quits first. Don’t listen.',
+    'Start before you feel ready.',
+    'This is where most people stop. Keep going.',
+    'Take the hard path. It is shorter.',
+    'Effort compounds. Deposit now.',
+    'Your future self is watching. Don’t let them down.',
+    'Average is a choice. Decline it.',
+    'Focus is a muscle. This is the rep.'
+  ];
+  var BREAK_LINES = [
+    'Recover with intent.',
+    'Breathe. The next round is coming.',
+    'Rest is part of the work. Take it.',
+    'Step away from the screen. Move.',
+    'Water. Stretch. Reset.',
+    'Earned. Now use it well.',
+    'Rest hard so you can work hard.',
+    'Ten minutes off is not quitting. It is reloading.'
+  ];
+  var DEFAULTS = { focus: 25, short: 5, long: 15, cycle: 4, autoBreak: false, autoFocus: false, soundMode: 'focus', sound: 'rain', rainLevel: 'medium', volume: 50, chime: true, notify: false, keepAlive: null, appearance: 'dark', quotes: true, defaults: null };
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isMobile = isIOS || /Android/i.test(navigator.userAgent);
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -352,68 +447,109 @@
     get: function (k, fb) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
   };
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function soundById(id) { for (var i = 0; i < SOUNDS.length; i++) if (SOUNDS[i].id === id) return SOUNDS[i]; return null; }
 
-  var settings = Object.assign({}, DEFAULTS, store.get('fn.settings', {}));
+  var stored = store.get('fn.settings', {});
+  var settings = Object.assign({}, DEFAULTS, stored);
+  if (stored.rainMode && !stored.soundMode) settings.soundMode = stored.rainMode;
+  delete settings.rainMode;
   if (settings.keepAlive === null || settings.keepAlive === undefined) settings.keepAlive = isMobile;
-  Object.keys(LIMITS).forEach(function (k) { settings[k] = clamp(Math.round(Number(settings[k]) || DEFAULTS[k]), LIMITS[k][0], LIMITS[k][1]); });
+  TIMING.forEach(function (k) { settings[k] = clamp(Math.round(Number(settings[k]) || DEFAULTS[k]), LIMITS[k][0], LIMITS[k][1]); });
   if (!RAIN_FILES[settings.rainLevel]) settings.rainLevel = 'medium';
-  if (['focus', 'always', 'off'].indexOf(settings.rainMode) < 0) settings.rainMode = 'focus';
+  if (!soundById(settings.sound)) settings.sound = 'rain';
+  if (['focus', 'always', 'off'].indexOf(settings.soundMode) < 0) settings.soundMode = 'focus';
   if (['dark', 'light', 'system'].indexOf(settings.appearance) < 0) settings.appearance = 'dark';
   settings.volume = clamp(Number(settings.volume) || 0, 0, 100);
+  settings.quotes = settings.quotes !== false;
+  settings.defaults = cleanTiming(settings.defaults);
 
   var tally = store.get('fn.tally', {});
-  var st = Object.assign({ phase: 'focus', running: false, endAt: null, remaining: null, cupsDone: 0 }, store.get('fn.state', {}));
+  var st = Object.assign({ phase: 'focus', running: false, endAt: null, remaining: null, total: null, cupsDone: 0 }, store.get('fn.state', {}));
   if (!LABELS[st.phase]) st.phase = 'focus';
   if (st.running && !(st.endAt > 0)) { st.running = false; st.endAt = null; }
+  var peek = null;
+
+  function cleanTiming(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    var out = {}; for (var i = 0; i < TIMING.length; i++) { var k = TIMING[i]; var v = Math.round(Number(obj[k])); if (!isFinite(v)) return null; out[k] = clamp(v, LIMITS[k][0], LIMITS[k][1]); }
+    return out;
+  }
+  function applyTiming(obj) { TIMING.forEach(function (k) { settings[k] = obj[k]; }); if (st.cupsDone >= settings.cycle) st.cupsDone = st.phase === 'focus' ? 0 : settings.cycle; st.cupsDone = clamp(Number(st.cupsDone) || 0, 0, settings.cycle); }
+  function importFromUrl() {
+    if (!location.search || location.search.length < 2 || typeof URLSearchParams === 'undefined') return false;
+    var p = new URLSearchParams(location.search), changed = false, map = { f: 'focus', s: 'short', l: 'long', c: 'cycle' };
+    Object.keys(map).forEach(function (k) { if (p.has(k)) { var v = Math.round(Number(p.get(k))); if (isFinite(v)) { settings[map[k]] = clamp(v, LIMITS[map[k]][0], LIMITS[map[k]][1]); changed = true; } } });
+    if (p.has('sound') && soundById(p.get('sound'))) { settings.sound = p.get('sound'); changed = true; }
+    if (p.has('level') && RAIN_FILES[p.get('level')]) { settings.rainLevel = p.get('level'); changed = true; }
+    if (p.has('mode') && ['focus', 'always', 'off'].indexOf(p.get('mode')) >= 0) { settings.soundMode = p.get('mode'); changed = true; }
+    if (changed) { settings.defaults = { focus: settings.focus, short: settings.short, long: settings.long, cycle: settings.cycle }; saveSettings(); try { history.replaceState(null, '', location.pathname); } catch (e) { } }
+    return changed;
+  }
+  function isLive() { return st.running || hasRemaining(); }
+  importFromUrl();
+  if (settings.defaults && !isLive()) applyTiming(settings.defaults);
   st.cupsDone = clamp(Number(st.cupsDone) || 0, 0, settings.cycle);
 
-  var timeEl = $('time'), subEl = $('sub'), barEl = $('bar'), startBtn = $('startBtn'), dotsEl = $('dots'), toastEl = $('toast');
-  var rainAudio = $('rainAudio'), silenceAudio = $('silenceAudio'), chimeFocus = $('chimeFocus'), chimeBreak = $('chimeBreak');
+  var timeEl = $('time'), subEl = $('sub'), barEl = $('bar'), startBtn = $('startBtn'), resetBtn = $('resetBtn'), skipBtn = $('skipBtn'), dotsEl = $('dots'), toastEl = $('toast'), quoteEl = $('quote');
+  var bgAudio = $('bgAudio'), silenceAudio = $('silenceAudio'), chimeFocus = $('chimeFocus'), chimeBreak = $('chimeBreak');
   var drawer = $('drawer'), backdrop = $('backdrop');
-  var unlocked = false, listening = false, volumeWorks = true, swReg = null, lastMins = -1, toastTimer = null, deferredInstall = null;
+  var unlocked = false, listening = false, volumeWorks = true, swReg = null, lastMins = -1, toastTimer = null, deferredInstall = null, currentQuote = '';
 
-  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
   function durationMs(phase) { return settings[phase] * 60000; }
   function hasRemaining() { return st.remaining !== null && st.remaining !== undefined; }
   function remainingMs() { if (st.running) return st.endAt - Date.now(); if (hasRemaining()) return st.remaining; return durationMs(st.phase); }
+  function totalMs() { return isLive() && st.total > 0 ? st.total : durationMs(st.phase); }
   function fmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), r = s % 60; return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; }
   function fmtClock(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
   function absUrl(p) { try { return new URL(p, location.href).href; } catch (e) { return p; } }
-  function saveState() { store.set('fn.state', { phase: st.phase, running: st.running, endAt: st.endAt, remaining: st.remaining, cupsDone: st.cupsDone }); }
+  function saveState() { store.set('fn.state', { phase: st.phase, running: st.running, endAt: st.endAt, remaining: st.remaining, total: st.total, cupsDone: st.cupsDone }); }
   function saveSettings() { store.set('fn.settings', settings); }
+  function soundFile() { var s = soundById(settings.sound); return s.id === 'rain' ? RAIN_FILES[settings.rainLevel] : s.file; }
+  function soundLabel() { var s = soundById(settings.sound); return s.id === 'rain' ? 'Rain · ' + RAIN_NAMES[settings.rainLevel] : s.name; }
 
   /* ---------- timer ---------- */
   function start() {
-    var rem = remainingMs(); if (rem <= 0) rem = durationMs(st.phase);
-    st.endAt = Date.now() + rem; st.running = true; st.remaining = null;
+    var fresh = !hasRemaining();
+    var rem = remainingMs(); if (rem <= 0) { rem = durationMs(st.phase); fresh = true; }
+    if (fresh || !(st.total > 0)) st.total = rem;
+    st.endAt = Date.now() + rem; st.running = true; st.remaining = null; peek = null;
+    if (fresh) refreshQuote();
     unlockAudio(); render(); saveState();
   }
   function pause() { st.remaining = Math.max(0, remainingMs()); st.running = false; st.endAt = null; render(); updateAudio(); saveState(); }
-  function toggle() { if (st.running) pause(); else start(); }
-  function reset() { st.running = false; st.endAt = null; st.remaining = null; render(); updateAudio(); saveState(); }
-  function setPhase(phase) { st.phase = phase; st.running = false; st.endAt = null; st.remaining = null; render(); updateAudio(); saveState(); }
+  function toggle() { if (peek) { startPeeked(); return; } if (st.running) pause(); else start(); }
+  function reset() { st.running = false; st.endAt = null; st.remaining = null; st.total = null; peek = null; render(); updateAudio(); saveState(); }
+  function setPhase(phase) { st.phase = phase; st.running = false; st.endAt = null; st.remaining = null; st.total = null; peek = null; refreshQuote(); render(); updateAudio(); saveState(); }
+  function onTab(phase) {
+    if (!isLive()) { setPhase(phase); return; }
+    peek = phase === st.phase ? null : phase;
+    render();
+  }
+  function startPeeked() { var p = peek; peek = null; st.phase = p; st.running = false; st.endAt = null; st.remaining = null; st.total = null; start(); }
+  function back() { peek = null; render(); }
 
   function advance(completed, late) {
     var was = st.phase, next;
     if (was === 'focus') {
       st.cupsDone = Math.min(settings.cycle, st.cupsDone + 1);
-      if (completed) addTally(settings.focus);
+      if (completed) addTally(Math.round(totalMs() / 60000));
       next = st.cupsDone >= settings.cycle ? 'long' : 'short';
     } else {
       if (was === 'long' || st.cupsDone >= settings.cycle) st.cupsDone = 0;
       next = 'focus';
     }
-    st.phase = next; st.running = false; st.endAt = null; st.remaining = null;
+    st.phase = next; st.running = false; st.endAt = null; st.remaining = null; st.total = null; peek = null;
     if (completed) {
       if (settings.chime) playChime(was === 'focus' ? chimeFocus : chimeBreak);
       notify(was, next);
       var auto = next === 'focus' ? settings.autoFocus : settings.autoBreak;
-      if (auto && !late) { st.endAt = Date.now() + durationMs(next); st.running = true; }
+      if (auto && !late) { st.total = durationMs(next); st.endAt = Date.now() + st.total; st.running = true; }
       toast(was === 'focus'
         ? 'Focus done. ' + (next === 'long' ? 'Long break, ' : 'Break, ') + settings[next] + ' min.'
         : 'Break over. Session ' + (st.cupsDone + 1) + ' of ' + settings.cycle + '.');
     }
-    render(); updateAudio(); saveState();
+    refreshQuote(); render(); updateAudio(); saveState();
   }
 
   function tick() {
@@ -426,11 +562,18 @@
 
   /* ---------- rendering ---------- */
   function renderTime() {
-    var rem = remainingMs(); var total = durationMs(st.phase); var txt = fmt(rem);
-    if (timeEl.textContent !== txt) timeEl.textContent = txt;
-    var frac = total > 0 ? clamp(rem / total, 0, 1) : 0;
-    barEl.style.strokeDashoffset = String(1 - frac);
-    var sub = st.running ? 'Ends ' + fmtClock(st.endAt) : hasRemaining() ? 'Paused' : (st.phase === 'focus' ? 'Session ' + Math.min(st.cupsDone + 1, settings.cycle) + ' of ' + settings.cycle : LABELS[st.phase]);
+    var rem = remainingMs(), txt = fmt(rem), sub, shown;
+    if (peek) {
+      shown = fmt(durationMs(peek));
+      barEl.style.strokeDashoffset = '0';
+      sub = LABELS[st.phase] + (st.running ? ' continues · ' : ' paused · ') + txt + ' left';
+    } else {
+      shown = txt;
+      var total = totalMs(); var frac = total > 0 ? clamp(rem / total, 0, 1) : 0;
+      barEl.style.strokeDashoffset = String(1 - frac);
+      sub = st.running ? 'Ends ' + fmtClock(st.endAt) : hasRemaining() ? 'Paused' : (st.phase === 'focus' ? 'Session ' + Math.min(st.cupsDone + 1, settings.cycle) + ' of ' + settings.cycle : LABELS[st.phase]);
+    }
+    if (timeEl.textContent !== shown) timeEl.textContent = shown;
     if (subEl.textContent !== sub) subEl.textContent = sub;
     var title = st.running ? txt + ' · ' + LABELS[st.phase] : APP;
     if (document.title !== title) document.title = title;
@@ -438,20 +581,34 @@
     if (mins !== lastMins) { lastMins = mins; updateMediaSession(); }
   }
   function render() {
+    var view = peek || st.phase;
     document.body.dataset.phase = st.phase;
     document.body.classList.toggle('running', st.running);
-    document.body.classList.toggle('paused', !st.running && hasRemaining());
-    startBtn.textContent = st.running ? 'Pause' : (hasRemaining() ? 'Resume' : 'Start');
-    Array.prototype.forEach.call(document.querySelectorAll('.phase-tabs [role="tab"]'), function (b) { b.setAttribute('aria-selected', String(b.dataset.phase === st.phase)); });
+    document.body.classList.toggle('paused', !peek && !st.running && hasRemaining());
+    document.body.classList.toggle('peeking', !!peek);
+    startBtn.textContent = peek ? 'Start ' + SHORT[peek] : st.running ? 'Pause' : (hasRemaining() ? 'Resume' : 'Start');
+    resetBtn.textContent = peek ? 'Back' : 'Reset';
+    resetBtn.title = peek ? 'Back to the running session (R)' : 'Reset (R)';
+    skipBtn.hidden = !!peek;
+    Array.prototype.forEach.call(document.querySelectorAll('.phase-tabs [role="tab"]'), function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.phase === view));
+      b.classList.toggle('live', !!peek && b.dataset.phase === st.phase);
+    });
     var html = '';
     for (var i = 0; i < settings.cycle; i++) {
       var cls = 'dot'; if (i < st.cupsDone) cls += ' done'; else if (i === st.cupsDone && st.phase === 'focus') cls += ' now';
       html += '<span class="' + cls + '"></span>';
     }
     dotsEl.innerHTML = html;
-    $('rainChipText').textContent = settings.rainMode === 'off' ? 'Rain off' : 'Rain · ' + RAIN_NAMES[settings.rainLevel] + (settings.rainMode === 'always' ? ' · focus and breaks' : ' · focus only');
-    $('timingNote').hidden = !(st.running || hasRemaining());
+    $('soundChipText').textContent = settings.soundMode === 'off' ? 'Sound off' : soundLabel() + (settings.soundMode === 'always' ? ' · focus and breaks' : ' · focus only');
+    $('timingNote').hidden = !isLive();
+    quoteEl.hidden = !settings.quotes;
     renderTally(); renderTime();
+  }
+  function refreshQuote() {
+    var pool = st.phase === 'focus' ? FOCUS_LINES : BREAK_LINES, q = currentQuote, guard = 0;
+    while (q === currentQuote && guard++ < 10) q = pool[Math.floor(Math.random() * pool.length)];
+    currentQuote = q; quoteEl.textContent = q;
   }
 
   /* ---------- tally ---------- */
@@ -474,11 +631,11 @@
   }
 
   /* ---------- audio ---------- */
-  function shouldRain() { return st.running && settings.rainMode !== 'off' && (settings.rainMode === 'always' || st.phase === 'focus'); }
+  function shouldPlay() { return st.running && settings.soundMode !== 'off' && (settings.soundMode === 'always' || st.phase === 'focus'); }
   function unlockAudio() {
     if (unlocked) { updateAudio(); return; }
     unlocked = true;
-    var els = [chimeFocus, chimeBreak, silenceAudio, rainAudio], pending = [];
+    var els = [chimeFocus, chimeBreak, silenceAudio, bgAudio], pending = [];
     els.forEach(function (el) {
       try {
         el.muted = true;
@@ -502,19 +659,19 @@
     }, 40);
   }
   function updateAudio() {
-    var rainOn = listening || shouldRain();
-    document.body.classList.toggle('rain-on', rainOn);
-    if (rainOn) {
-      var want = RAIN_FILES[settings.rainLevel];
-      if (rainAudio.getAttribute('src') !== want) { rainAudio.setAttribute('src', want); rainAudio.load(); }
-      if (rainAudio.paused) {
-        if (unlocked) { fadeTo(rainAudio, 'rain', settings.volume / 100, 1400, false); rainAudio.play().catch(resumeHint); }
+    var on = listening || shouldPlay();
+    document.body.classList.toggle('sound-on', on);
+    if (on) {
+      var want = soundFile();
+      if (bgAudio.getAttribute('src') !== want) { bgAudio.setAttribute('src', want); bgAudio.load(); }
+      if (bgAudio.paused) {
+        if (unlocked) { fadeTo(bgAudio, 'bg', settings.volume / 100, 1400, false); bgAudio.play().catch(resumeHint); }
         else resumeHint();
-      } else fadeTo(rainAudio, 'rain', settings.volume / 100, 600, false);
-    } else if (!rainAudio.paused) {
-      fadeTo(rainAudio, 'rain', 0, 1600, true);
+      } else fadeTo(bgAudio, 'bg', settings.volume / 100, 600, false);
+    } else if (!bgAudio.paused) {
+      fadeTo(bgAudio, 'bg', 0, 1600, true);
     }
-    var keep = settings.keepAlive && st.running && !rainOn;
+    var keep = settings.keepAlive && st.running && !on;
     if (keep) { if (silenceAudio.paused && unlocked) silenceAudio.play().catch(function () { }); }
     else if (!silenceAudio.paused) silenceAudio.pause();
     updateMediaSession();
@@ -522,7 +679,7 @@
   var hintShown = false;
   function resumeHint() {
     if (!st.running && !listening) return;
-    if (!hintShown) { hintShown = true; toast('Tap anywhere to let the rain play'); }
+    if (!hintShown) { hintShown = true; toast('Tap anywhere to let the sound play'); }
     var once = function () { document.removeEventListener('pointerdown', once, true); unlockAudio(); };
     document.addEventListener('pointerdown', once, true);
   }
@@ -540,13 +697,13 @@
       ms.metadata = new MediaMetadata({
         title: st.running ? LABELS[st.phase] + ' · ' + mins + ' min left' : LABELS[st.phase] + ' · paused',
         artist: APP,
-        album: document.body.classList.contains('rain-on') ? RAIN_NAMES[settings.rainLevel] + ' rain' : 'Quiet',
+        album: document.body.classList.contains('sound-on') ? soundLabel() : 'Quiet',
         artwork: [{ src: absUrl('icons/icon-512.png'), sizes: '512x512', type: 'image/png' }, { src: absUrl('icons/icon-192.png'), sizes: '192x192', type: 'image/png' }]
       });
     } catch (e) { }
   }
   if ('mediaSession' in navigator) {
-    [['play', start], ['pause', pause], ['nexttrack', function () { advance(false, false); }], ['previoustrack', reset], ['stop', pause]].forEach(function (pair) {
+    [['play', function () { if (!st.running) start(); }], ['pause', function () { if (st.running) pause(); }], ['nexttrack', function () { advance(false, false); }], ['previoustrack', reset], ['stop', function () { if (st.running) pause(); }]].forEach(function (pair) {
       try { navigator.mediaSession.setActionHandler(pair[0], pair[1]); } catch (e) { }
     });
   }
@@ -578,17 +735,28 @@
   }
 
   /* ---------- settings UI ---------- */
+  function timingText(o) { return o.focus + ' · ' + o.short + ' · ' + o.long + ', ' + plural(o.cycle, 'session'); }
+  function sameTiming(a, b) { return TIMING.every(function (k) { return a[k] === b[k]; }); }
+  function settingsLink() {
+    var d = settings.defaults || settings;
+    var q = 'f=' + d.focus + '&s=' + d.short + '&l=' + d.long + '&c=' + d.cycle + '&sound=' + settings.sound + (settings.sound === 'rain' ? '&level=' + settings.rainLevel : '') + '&mode=' + settings.soundMode;
+    return location.origin + location.pathname + '?' + q;
+  }
   function syncSettingsUI() {
-    ['focus', 'short', 'long', 'cycle'].forEach(function (k) { $('in' + k.charAt(0).toUpperCase() + k.slice(1)).value = settings[k]; });
+    TIMING.forEach(function (k) { $('in' + k.charAt(0).toUpperCase() + k.slice(1)).value = settings[k]; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (b) { b.setAttribute('aria-checked', String(sameTiming(PRESETS[Number(b.dataset.preset)], settings))); });
+    $('defaultNote').textContent = settings.defaults ? 'Opens with ' + timingText(settings.defaults) + (sameTiming(settings.defaults, settings) ? '.' : '. Current lengths differ until you save them.') : 'Not set. Opens with the last used lengths.';
     $('inAutoBreak').checked = settings.autoBreak; $('inAutoFocus').checked = settings.autoFocus;
-    $('inChime').checked = settings.chime; $('inNotify').checked = settings.notify; $('inKeepAlive').checked = settings.keepAlive;
+    $('inChime').checked = settings.chime; $('inNotify').checked = settings.notify; $('inKeepAlive').checked = settings.keepAlive; $('inQuotes').checked = settings.quotes;
     $('inVolume').value = settings.volume;
-    Array.prototype.forEach.call(document.querySelectorAll('[data-rainmode]'), function (b) { b.setAttribute('aria-checked', String(b.dataset.rainmode === settings.rainMode)); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-soundmode]'), function (b) { b.setAttribute('aria-checked', String(b.dataset.soundmode === settings.soundMode)); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-rainlevel]'), function (b) { b.setAttribute('aria-checked', String(b.dataset.rainlevel === settings.rainLevel)); });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-appearance]'), function (b) { if (b.tagName === 'BUTTON') b.setAttribute('aria-checked', String(b.dataset.appearance === settings.appearance)); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sound]'), function (b) { b.setAttribute('aria-checked', String(b.dataset.sound === settings.sound)); });
+    Array.prototype.forEach.call(document.querySelectorAll('button[data-appearance]'), function (b) { b.setAttribute('aria-checked', String(b.dataset.appearance === settings.appearance)); });
+    $('rainLevelBlock').hidden = settings.sound !== 'rain';
     $('volumeRow').hidden = !volumeWorks; $('volumeNote').hidden = volumeWorks;
     var hint = $('installHint');
-    if (standalone) hint.innerHTML = '<b>Installed.</b> Works offline once the sounds have loaded.';
+    if (standalone) hint.innerHTML = '<b>Installed.</b> Sounds are kept for offline use after the first time you play them.';
     else if (isIOS) hint.innerHTML = '<b>iPhone:</b> in Safari tap Share, then <b>Add to Home Screen</b>. Open it from there for a full-screen app that keeps playing in the background.';
     else if (deferredInstall) hint.innerHTML = '<button class="ghost small" id="installBtn" type="button">Install as an app</button>';
     else hint.innerHTML = 'Open this page on any device to use it there. On a phone, add it to the Home Screen.';
@@ -601,7 +769,7 @@
     if (v === settings[key]) return;
     settings[key] = v; saveSettings();
     if (key === 'cycle') { if (st.cupsDone >= v) st.cupsDone = st.phase === 'focus' ? 0 : v; saveState(); }
-    render();
+    syncSettingsUI(); render();
   }
   Array.prototype.forEach.call(document.querySelectorAll('.stepper input'), function (input) {
     var key = input.id.slice(2).toLowerCase();
@@ -614,29 +782,51 @@
       input.value = clamp((Number(input.value) || settings[key]) + Number(b.dataset.step), LIMITS[key][0], LIMITS[key][1]); commitNumber(key);
     });
   });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (b) {
+    b.addEventListener('click', function () { applyTiming(PRESETS[Number(b.dataset.preset)]); saveSettings(); saveState(); syncSettingsUI(); render(); });
+  });
+  $('saveDefault').addEventListener('click', function () {
+    settings.defaults = { focus: settings.focus, short: settings.short, long: settings.long, cycle: settings.cycle }; saveSettings(); syncSettingsUI();
+    toast('Saved. focus.nvm opens with ' + settings.focus + ' · ' + settings.short + ' · ' + settings.long + '.');
+  });
+  $('copyLink').addEventListener('click', function () {
+    var url = settingsLink();
+    var fallback = function () { try { window.prompt('Copy this link', url); } catch (e) { } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }, fallback);
+    else fallback();
+  });
   $('inAutoBreak').addEventListener('change', function (e) { settings.autoBreak = e.target.checked; saveSettings(); });
   $('inAutoFocus').addEventListener('change', function (e) { settings.autoFocus = e.target.checked; saveSettings(); });
   $('inChime').addEventListener('change', function (e) { settings.chime = e.target.checked; saveSettings(); if (settings.chime) { unlockAudio(); playChime(chimeFocus); } });
   $('inKeepAlive').addEventListener('change', function (e) { settings.keepAlive = e.target.checked; saveSettings(); updateAudio(); });
+  $('inQuotes').addEventListener('change', function (e) { settings.quotes = e.target.checked; saveSettings(); if (settings.quotes && !currentQuote) refreshQuote(); render(); });
   $('inNotify').addEventListener('change', function (e) {
     var status = $('notifyStatus');
     if (!e.target.checked) { settings.notify = false; saveSettings(); status.hidden = true; return; }
     enableNotify(function (ok, msg) { settings.notify = ok; e.target.checked = ok; saveSettings(); status.textContent = msg; status.hidden = false; });
   });
-  $('inVolume').addEventListener('input', function (e) { settings.volume = Number(e.target.value); if (!rainAudio.paused) { if (fades.rain) { clearInterval(fades.rain); delete fades.rain; } setVol(rainAudio, settings.volume / 100); } });
+  $('inVolume').addEventListener('input', function (e) { settings.volume = Number(e.target.value); if (!bgAudio.paused) { if (fades.bg) { clearInterval(fades.bg); delete fades.bg; } setVol(bgAudio, settings.volume / 100); } });
   $('inVolume').addEventListener('change', saveSettings);
-  Array.prototype.forEach.call(document.querySelectorAll('[data-rainmode]'), function (b) { b.addEventListener('click', function () { setRainMode(b.dataset.rainmode, false); }); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-soundmode]'), function (b) { b.addEventListener('click', function () { setSoundMode(b.dataset.soundmode, false); }); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-rainlevel]'), function (b) {
     b.addEventListener('click', function () { settings.rainLevel = b.dataset.rainlevel; saveSettings(); syncSettingsUI(); render(); updateAudio(); });
   });
+  (function buildSoundChips() {
+    var wrap = $('soundChips'), html = '';
+    SOUNDS.forEach(function (s) { html += '<button type="button" role="radio" class="chip" data-sound="' + s.id + '" aria-checked="false">' + s.name + '</button>'; });
+    wrap.innerHTML = html;
+    Array.prototype.forEach.call(wrap.querySelectorAll('[data-sound]'), function (b) {
+      b.addEventListener('click', function () { settings.sound = b.dataset.sound; saveSettings(); syncSettingsUI(); render(); updateAudio(); });
+    });
+  })();
   Array.prototype.forEach.call(document.querySelectorAll('button[data-appearance]'), function (b) {
     b.addEventListener('click', function () { settings.appearance = b.dataset.appearance; saveSettings(); applyAppearance(); syncSettingsUI(); });
   });
-  function setRainMode(mode, announce) {
-    settings.rainMode = mode; saveSettings(); syncSettingsUI(); render(); updateAudio();
-    if (announce) toast(mode === 'focus' ? 'Rain during focus only' : mode === 'always' ? 'Rain during focus and breaks' : 'Rain off');
+  function setSoundMode(mode, announce) {
+    settings.soundMode = mode; saveSettings(); syncSettingsUI(); render(); updateAudio();
+    if (announce) toast(mode === 'focus' ? 'Sound during focus only' : mode === 'always' ? 'Sound during focus and breaks' : 'Sound off');
   }
-  $('rainChip').addEventListener('click', function () { setRainMode(settings.rainMode === 'focus' ? 'always' : settings.rainMode === 'always' ? 'off' : 'focus', true); });
+  $('soundChip').addEventListener('click', function () { setSoundMode(settings.soundMode === 'focus' ? 'always' : settings.soundMode === 'always' ? 'off' : 'focus', true); });
   $('listenBtn').addEventListener('click', function () {
     listening = !listening; this.setAttribute('aria-pressed', String(listening)); this.textContent = listening ? 'Stop' : 'Listen';
     if (listening) unlockAudio(); else updateAudio();
@@ -664,28 +854,29 @@
   /* ---------- controls ---------- */
   startBtn.addEventListener('click', toggle);
   $('face').addEventListener('click', toggle);
-  $('resetBtn').addEventListener('click', reset);
-  $('skipBtn').addEventListener('click', function () { advance(false, false); });
-  Array.prototype.forEach.call(document.querySelectorAll('.phase-tabs [role="tab"]'), function (b) { b.addEventListener('click', function () { setPhase(b.dataset.phase); }); });
+  resetBtn.addEventListener('click', function () { if (peek) back(); else reset(); });
+  skipBtn.addEventListener('click', function () { if (!peek) advance(false, false); });
+  quoteEl.addEventListener('click', refreshQuote);
+  Array.prototype.forEach.call(document.querySelectorAll('.phase-tabs [role="tab"]'), function (b) { b.addEventListener('click', function () { onTab(b.dataset.phase); }); });
   document.addEventListener('keydown', function (e) {
     var tag = (e.target.tagName || '').toLowerCase();
-    if (e.key === 'Escape') { if (document.body.classList.contains('drawer-open')) closeDrawer(); return; }
+    if (e.key === 'Escape') { if (document.body.classList.contains('drawer-open')) closeDrawer(); else if (peek) back(); return; }
     if (tag === 'input' || tag === 'textarea' || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Space' && tag !== 'button') { e.preventDefault(); toggle(); }
-    else if (e.key === 'r' || e.key === 'R') reset();
-    else if (e.key === 'n' || e.key === 'N') advance(false, false);
+    else if (e.key === 'r' || e.key === 'R') { if (peek) back(); else reset(); }
+    else if (e.key === 'n' || e.key === 'N') { if (!peek) advance(false, false); }
     else if (e.key === ',') { if (document.body.classList.contains('drawer-open')) closeDrawer(); else openDrawer(); }
   });
   document.addEventListener('visibilitychange', function () { tick(); if (document.visibilityState === 'visible') updateAudio(); });
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; if (document.body.classList.contains('drawer-open')) syncSettingsUI(); });
   if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyAppearance); } catch (e) { } }
 
-  function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 3000); }
+  function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 3200); }
 
   /* ---------- boot ---------- */
-  try { rainAudio.volume = 0.5; volumeWorks = Math.abs(rainAudio.volume - 0.5) < 0.01; } catch (e) { volumeWorks = false; }
-  rainAudio.setAttribute('src', RAIN_FILES[settings.rainLevel]);
-  applyAppearance(); syncSettingsUI(); render();
+  try { bgAudio.volume = 0.5; volumeWorks = Math.abs(bgAudio.volume - 0.5) < 0.01; } catch (e) { volumeWorks = false; }
+  bgAudio.setAttribute('src', soundFile());
+  applyAppearance(); refreshQuote(); syncSettingsUI(); render();
   if (st.running) updateAudio(); else updateMediaSession();
   setInterval(tick, 250);
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {

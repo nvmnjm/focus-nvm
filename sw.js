@@ -1,11 +1,13 @@
 /* focus.nvm service worker: makes the app and its sounds work offline. Bump VERSION when files change. */
-const VERSION = 'focus-nvm-v2';
+const VERSION = 'focus-nvm-v3';
+// Precached on install: the page, icons, chimes, the keep-alive loop, and the default rain.
+// Every other sound is cached the first time it is played, so the first visit stays small.
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/maskable-512.png',
-  './audio/rain-light.wav', './audio/rain-medium.wav', './audio/rain-heavy.wav',
-  './audio/chime-focus.wav', './audio/chime-break.wav', './audio/silence.wav'
+  './audio/rain-medium.wav', './audio/chime-focus.wav', './audio/chime-break.wav', './audio/silence.wav'
 ];
+const inflight = new Map();
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -42,8 +44,12 @@ async function sameOrigin(req, url) {
   try {
     const res = await fetch(req);
     if (range) {
-      // Media players ask for byte ranges; fetch the whole file once so it is cached for offline use.
-      cache.add(url.pathname + url.search).catch(() => {});
+      // Media players ask for byte ranges; fetch the whole file once (and only once) so it is cached for offline use.
+      const key = url.pathname;
+      if (!inflight.has(key)) {
+        const p = cache.add(key).catch(() => {}).then(() => { inflight.delete(key); });
+        inflight.set(key, p);
+      }
     } else if (res.ok && res.status === 200) {
       cache.put(req, res.clone());
     }

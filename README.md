@@ -38,8 +38,19 @@ background.
 
 - Focus, short break, long break, and sessions-before-long-break are all adjustable
   (1 to 180 min focus, 1 to 60 min short break, 1 to 120 min long break, 1 to 12 sessions).
-- Rain plays during focus only, during focus and breaks, or never. Three intensities:
-  Light, Steady, Heavy. Volume slider on desktop; iPhone uses the side buttons.
+  Presets for 25·5·15, 50·10·20 and 90·20·30. "Save current as default" makes the app open
+  with your numbers every time; "Copy link" carries them to another device (Safari and the
+  Home Screen app keep separate settings, so open the link once in each).
+- Sixteen background sounds: Rain (Light, Steady, Heavy), Balanced noise, Bright noise,
+  Dark noise, Ocean, Stream, Night, Fire, Babble, Steam, Airplane, Boat, Bus, Train,
+  Rain on roof, Quiet night. All synthesized, all seamless loops. The sound plays during
+  focus only, during focus and breaks, or never. Volume slider on desktop; iPhone uses the
+  side buttons. Only the default rain is downloaded up front; other sounds are fetched the
+  first time you play them and kept for offline use.
+- While a session runs, tapping another tab only previews that length; the running timer
+  keeps going and the button reads "Start break" (or "Start focus") if you want to switch.
+  "Back" returns to the live session. When nothing is running, tabs switch as before.
+- A short motivation line under the timer (tap it for another, switch it off in Settings).
 - Auto-start breaks, auto-start focus, or neither.
 - Soft chime when a session ends (descending for focus, rising for breaks) plus an
   optional notification when you are in another tab or app.
