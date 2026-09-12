@@ -123,8 +123,16 @@
   .quote { max-width: 38ch; padding: 6px 12px; border-radius: 10px; color: var(--fg-2); font-size: 15px; line-height: 1.45; text-align: center; text-wrap: balance; margin-top: -10px; transition: color .2s; }
   .quote:hover { color: var(--fg); }
 
-  .tally { display: flex; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--hair); color: var(--fg-3); font-size: 13px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+  .tally { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--hair); color: var(--fg-3); font-size: 13px; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
   .tally b { font-weight: 500; color: var(--fg-2); }
+  .heat { display: grid; grid-template-rows: repeat(7, 8px); grid-auto-flow: column; grid-auto-columns: 8px; gap: 2px; }
+  .heat .cell { width: 8px; height: 8px; border-radius: 2px; background: var(--fill); }
+  .heat .cell[data-l="1"] { background: var(--fg); opacity: .26; }
+  .heat .cell[data-l="2"] { background: var(--fg); opacity: .48; }
+  .heat .cell[data-l="3"] { background: var(--fg); opacity: .72; }
+  .heat .cell[data-l="4"] { background: var(--fg); opacity: 1; }
+  .heat .cell.today { box-shadow: 0 0 0 1px var(--fg-3); }
+  .heat .cell.future { visibility: hidden; }
 
   /* Settings */
   .backdrop { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .25s; }
@@ -187,7 +195,8 @@
     .phase-tabs button { padding: 8px 12px; font-size: 13.5px; }
     .primary { min-width: 136px; padding: 14px 28px; }
     .ghost { padding: 13px 18px; }
-    .tally { justify-content: center; text-align: center; }
+    .tally { justify-content: center; text-align: center; gap: 10px 18px; }
+    .heat { order: -1; width: 100%; justify-content: center; }
   }
   @media (max-width: 380px) {
     .phase-tabs button { padding: 8px 8px; font-size: 13px; }
@@ -249,9 +258,10 @@
     <button class="quote" id="quote" type="button" title="Another line"></button>
   </main>
 
-  <footer class="tally" aria-label="Today">
+  <footer class="tally" aria-label="Focus history">
     <span id="tallyToday">Today · <b>0 sessions</b></span>
-    <span id="tallyWeek">This week · <b>0 sessions</b></span>
+    <div class="heat" id="heat" role="img" aria-label="Focus time per day over the last 12 weeks"></div>
+    <span id="tallyRight">Streak · <b>0 days</b></span>
   </footer>
 </div>
 
@@ -378,7 +388,6 @@
     { id: 'stream', name: 'Stream', file: 'audio/stream.wav' },
     { id: 'night', name: 'Night', file: 'audio/night.wav' },
     { id: 'fire', name: 'Fire', file: 'audio/fire.wav' },
-    { id: 'babble', name: 'Babble', file: 'audio/babble.wav' },
     { id: 'steam', name: 'Steam', file: 'audio/steam.wav' },
     { id: 'airplane', name: 'Airplane', file: 'audio/airplane.wav' },
     { id: 'boat', name: 'Boat', file: 'audio/boat.wav' },
@@ -491,7 +500,7 @@
   if (settings.defaults && !isLive()) applyTiming(settings.defaults);
   st.cupsDone = clamp(Number(st.cupsDone) || 0, 0, settings.cycle);
 
-  var timeEl = $('time'), subEl = $('sub'), barEl = $('bar'), startBtn = $('startBtn'), resetBtn = $('resetBtn'), skipBtn = $('skipBtn'), dotsEl = $('dots'), toastEl = $('toast'), quoteEl = $('quote');
+  var timeEl = $('time'), subEl = $('sub'), barEl = $('bar'), startBtn = $('startBtn'), resetBtn = $('resetBtn'), skipBtn = $('skipBtn'), dotsEl = $('dots'), toastEl = $('toast'), quoteEl = $('quote'), heatEl = $('heat');
   var bgAudio = $('bgAudio'), silenceAudio = $('silenceAudio'), chimeFocus = $('chimeFocus'), chimeBreak = $('chimeBreak');
   var drawer = $('drawer'), backdrop = $('backdrop');
   var unlocked = false, listening = false, volumeWorks = true, swReg = null, lastMins = -1, toastTimer = null, deferredInstall = null, currentQuote = '';
@@ -616,18 +625,39 @@
   function addTally(mins) {
     var k = dayKey(new Date()); var t = tally[k] || { cups: 0, minutes: 0 };
     t.cups += 1; t.minutes += mins; tally[k] = t;
-    var cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30); var ck = dayKey(cutoff);
+    var cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 400); var ck = dayKey(cutoff);
     Object.keys(tally).forEach(function (key) { if (key < ck) delete tally[key]; });
     store.set('fn.tally', tally);
   }
   function fmtMinutes(m) { if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return r ? h + ' h ' + r + ' min' : h + ' h'; }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
   function renderTally() {
-    var now = new Date(); var t = tally[dayKey(now)] || { cups: 0, minutes: 0 };
+    var now = new Date(); now.setHours(0, 0, 0, 0); var t = tally[dayKey(now)] || { cups: 0, minutes: 0 };
     var week = 0, weekMin = 0;
     for (var i = 0; i < 7; i++) { var d = new Date(now); d.setDate(now.getDate() - i); var e = tally[dayKey(d)]; if (e) { week += e.cups; weekMin += e.minutes; } }
     $('tallyToday').innerHTML = 'Today · <b>' + plural(t.cups, 'session') + '</b>' + (t.minutes ? ' · ' + fmtMinutes(t.minutes) : '');
-    $('tallyWeek').innerHTML = 'This week · <b>' + plural(week, 'session') + '</b>' + (weekMin ? ' · ' + fmtMinutes(weekMin) : '');
+    $('tallyRight').innerHTML = 'Streak · <b>' + plural(streakDays(now), 'day') + '</b> · This week · <b>' + (weekMin ? fmtMinutes(weekMin) : plural(week, 'session')) + '</b>';
+    renderHeat(now);
+  }
+  function streakDays(now) {
+    var d = new Date(now), n = 0, e = tally[dayKey(d)];
+    if (!e || !e.cups) d.setDate(d.getDate() - 1);
+    while (n < 3650) { e = tally[dayKey(d)]; if (!e || !e.cups) break; n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function heatLevel(mins) { return mins <= 0 ? 0 : mins < 30 ? 1 : mins < 90 ? 2 : mins < 180 ? 3 : 4; }
+  function renderHeat(now) {
+    var weeks = 12, todayKey = dayKey(now), html = '';
+    var end = new Date(now); end.setDate(now.getDate() + (6 - now.getDay()));
+    var d = new Date(end); d.setDate(end.getDate() - (weeks * 7 - 1));
+    for (var i = 0; i < weeks * 7; i++) {
+      var k = dayKey(d), e = tally[k], mins = e ? e.minutes : 0;
+      var cls = 'cell' + (d > now ? ' future' : '') + (k === todayKey ? ' today' : '');
+      var label = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + (mins ? ' · ' + fmtMinutes(mins) + ' · ' + plural(e.cups, 'session') : ' · no focus');
+      html += '<span class="' + cls + '" data-l="' + heatLevel(mins) + '" title="' + label + '"></span>';
+      d.setDate(d.getDate() + 1);
+    }
+    heatEl.innerHTML = html;
   }
 
   /* ---------- audio ---------- */

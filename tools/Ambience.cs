@@ -158,30 +158,35 @@ namespace FN {
       Gen.ScaleToRms(wl, wr, 0.1); Gen.ScaleToRms(bl, br, 0.035); g.Add(wl, wr); g.Add(bl, br);
       g.Finish(Path.Combine(dir, "ocean.wav"), -26);
     }
+    // A slow brook heard from a few steps away: warm flow, a little shimmer, very few bubbles.
     public static void Stream(string dir) {
-      Gen g = new Gen(32000, 24, 1.5, 206); int fs = g.fs;
-      double[] mA = g.Mod(18), mA2 = g.Mod(18), mB = g.Mod(6), mB2 = g.Mod(6);
-      BQ aHL = BQ.HighPass(fs, 900, .7), aHR = BQ.HighPass(fs, 900, .7), aLL = BQ.LowPass(fs, 5500, .7), aLR = BQ.LowPass(fs, 5500, .7);
-      BQ bL = BQ.BandPass(fs, 450, 1.2), bR = BQ.BandPass(fs, 450, 1.2);
-      double[] al = g.NewBuf(), ar = g.NewBuf(), gl = g.NewBuf(), gr = g.NewBuf(), ul = g.NewBuf(), ur = g.NewBuf();
+      Gen g = new Gen(32000, 24, 1.5, 306); int fs = g.fs;
+      Pink p1 = new Pink(), p2 = new Pink(), p3 = new Pink(), p4 = new Pink();
+      double[] mF = g.Mod(4), mF2 = g.Mod(4), mS = g.Mod(9), mS2 = g.Mod(9), mG = g.Mod(2.5), mG2 = g.Mod(2.5), slow = g.Mod(0.12);
+      BQ fL = BQ.BandPass(fs, 650, .5), fR = BQ.BandPass(fs, 650, .5);
+      BQ sHL = BQ.HighPass(fs, 1400, .7), sHR = BQ.HighPass(fs, 1400, .7), sLL = BQ.LowPass(fs, 3200, .7), sLR = BQ.LowPass(fs, 3200, .7);
+      BQ gL = BQ.BandPass(fs, 240, 1.0), gR = BQ.BandPass(fs, 240, 1.0);
+      double[] fl = g.NewBuf(), fr = g.NewBuf(), sl = g.NewBuf(), sr = g.NewBuf(), gl = g.NewBuf(), gr = g.NewBuf(), ul = g.NewBuf(), ur = g.NewBuf();
       for (int i = 0; i < g.N; i++) {
-        double c = g.Gauss();
-        al[i] = aLL.Process(aHL.Process(0.6 * c + 0.6 * g.Gauss())) * Math.Max(0.05, 1 + 0.5 * (0.6 * mA[i] + 0.4 * mA2[i]));
-        ar[i] = aLR.Process(aHR.Process(0.6 * c + 0.6 * g.Gauss())) * Math.Max(0.05, 1 + 0.5 * (0.6 * mA2[i] + 0.4 * mA[i]));
-        gl[i] = bL.Process(g.Gauss()) * Math.Max(0.05, 1 + 0.7 * mB[i]); gr[i] = bR.Process(g.Gauss()) * Math.Max(0.05, 1 + 0.7 * mB2[i]);
+        double c = p1.Process(g.Gauss()); double swell = 1 + 0.2 * slow[i];
+        fl[i] = fL.Process(0.7 * c + 0.5 * p2.Process(g.Gauss())) * Math.Max(0.3, 1 + 0.25 * mF[i]) * swell;
+        fr[i] = fR.Process(0.7 * c + 0.5 * p3.Process(g.Gauss())) * Math.Max(0.3, 1 + 0.25 * mF2[i]) * swell;
+        sl[i] = sLL.Process(sHL.Process(g.Gauss())) * Math.Max(0.2, 1 + 0.3 * mS[i]); sr[i] = sLR.Process(sHR.Process(g.Gauss())) * Math.Max(0.2, 1 + 0.3 * mS2[i]);
+        gl[i] = gL.Process(p4.Process(g.Gauss())) * Math.Max(0.2, 1 + 0.4 * mG[i]); gr[i] = gR.Process(g.Gauss() * 0.3) * Math.Max(0.2, 1 + 0.4 * mG2[i]);
       }
-      // bubbles: resonant filter swept upward, excited by a 3 ms noise tick
-      int maxLen = (int)(0.06 * fs);
+      // a couple of soft bubbles per second, low and quiet
+      int maxLen = (int)(0.08 * fs);
       for (int i = 0; i < g.N - maxLen; i++) {
-        if (g.rng.NextDouble() < 6.0 / fs) {
-          double f0 = g.LogU(500, 2200), dur = g.U(0.03, 0.055); int len = (int)(dur * fs); double amp = g.LogU(0.2, 1.0); BQ bp = new BQ(); double[] b = new double[len]; int exc = (int)(0.003 * fs);
-          for (int k = 0; k < len; k++) { bp.SetBandPass(fs, f0 * (1 + 0.35 * k / len), 9); double x = k < exc ? g.Gauss() : 0; b[k] = bp.Process(x) * Math.Exp(-3.0 * k / len) * amp; }
-          Gen.PanInto(ul, ur, i, b, g.U(-0.8, 0.8), 1.0);
+        if (g.rng.NextDouble() < 2.0 / fs) {
+          double f0 = g.LogU(300, 1100), dur = g.U(0.04, 0.07); int len = (int)(dur * fs); double amp = g.LogU(0.2, 1.0); BQ bp = new BQ(); BQ lp = BQ.LowPass(fs, 2500, .7); double[] b = new double[len]; int exc = (int)(0.004 * fs);
+          for (int k = 0; k < len; k++) { bp.SetBandPass(fs, f0 * (1 + 0.3 * k / len), 6); double x = k < exc ? g.Gauss() * Math.Min(1.0, (double)k / (0.0015 * fs)) : 0; b[k] = lp.Process(bp.Process(x)) * Math.Exp(-3.0 * k / len) * amp; }
+          Gen.PanInto(ul, ur, i, b, g.U(-0.7, 0.7), 1.0);
         }
       }
-      Gen.ScaleToRms(al, ar, 0.1); Gen.ScaleToRms(gl, gr, 0.045); Gen.ScaleToRms(ul, ur, 0.03);
-      g.Add(al, ar); g.Add(gl, gr); g.Add(ul, ur);
-      g.Finish(Path.Combine(dir, "stream.wav"), -26);
+      Gen.ScaleToRms(fl, fr, 0.1); Gen.ScaleToRms(sl, sr, 0.028); Gen.ScaleToRms(gl, gr, 0.05); Gen.ScaleToRms(ul, ur, 0.012);
+      g.Add(fl, fr); g.Add(sl, sr); g.Add(gl, gr); g.Add(ul, ur);
+      BQ oL = BQ.LowPass(fs, 4000, .6), oR = BQ.LowPass(fs, 4000, .6); for (int i = 0; i < g.N; i++) { g.Lc[i] = oL.Process(g.Lc[i]); g.Rc[i] = oR.Process(g.Rc[i]); }
+      g.Finish(Path.Combine(dir, "stream.wav"), -30);
     }
     public static void Roof(string dir) {
       Gen g = new Gen(32000, 24, 1.5, 207); int fs = g.fs;
@@ -254,73 +259,30 @@ namespace FN {
     }
 
     // ---- fire ----
+    // A fireplace across the room: warm roar with a slow flicker, sparse soft crackles, a rare pop.
     public static void Fire(string dir) {
-      Gen g = new Gen(32000, 24, 1.5, 210); int fs = g.fs;
-      double[] m1 = g.Mod(3), m2 = g.Mod(1.2); Brown bl = new Brown(), br = new Brown(); Pink pl = new Pink(), pr = new Pink();
-      BQ rhL = BQ.HighPass(fs, 30, .7), rhR = BQ.HighPass(fs, 30, .7), rlL = BQ.LowPass(fs, 220, .7), rlR = BQ.LowPass(fs, 220, .7);
-      BQ wL = BQ.BandPass(fs, 700, .8), wR = BQ.BandPass(fs, 700, .8);
+      Gen g = new Gen(32000, 24, 1.5, 310); int fs = g.fs;
+      double[] m1 = g.Mod(2), m2 = g.Mod(0.8); Brown bl = new Brown(), br = new Brown(); Pink pl = new Pink(), pr = new Pink();
+      BQ rhL = BQ.HighPass(fs, 30, .7), rhR = BQ.HighPass(fs, 30, .7), rlL = BQ.LowPass(fs, 180, .7), rlR = BQ.LowPass(fs, 180, .7);
+      BQ wL = BQ.BandPass(fs, 500, .7), wR = BQ.BandPass(fs, 500, .7);
       double[] rl = g.NewBuf(), rr = g.NewBuf(), wl = g.NewBuf(), wr = g.NewBuf(), cl = g.NewBuf(), cr = g.NewBuf();
       for (int i = 0; i < g.N; i++) {
-        double flick = Math.Max(0.2, 1 + 0.45 * m1[i]); double whoosh = Math.Max(0.1, 0.6 + 0.5 * m2[i]);
+        double flick = Math.Max(0.3, 1 + 0.35 * m1[i]); double glow = Math.Max(0.2, 0.7 + 0.4 * m2[i]);
         rl[i] = rhL.Process(rlL.Process(bl.Process(g.Gauss()))) * flick; rr[i] = rhR.Process(rlR.Process(br.Process(g.Gauss()))) * flick;
-        wl[i] = wL.Process(pl.Process(g.Gauss())) * whoosh; wr[i] = wR.Process(pr.Process(g.Gauss())) * whoosh;
+        wl[i] = wL.Process(pl.Process(g.Gauss())) * glow; wr[i] = wR.Process(pr.Process(g.Gauss())) * glow;
       }
       int maxLen = (int)(0.3 * fs);
       for (int i = 0; i < g.N - maxLen; i++) {
-        if (g.rng.NextDouble() < 14.0 / fs) { double[] b = g.Burst(g.LogU(0.003, 0.018), BQ.HighPass(fs, g.LogU(1500, 5000), .7), 5); Gen.PanInto(cl, cr, i, b, g.U(-0.8, 0.8), g.LogU(0.1, 1.0)); }
-        if (g.rng.NextDouble() < 0.6 / fs) {
-          double pan = g.U(-0.7, 0.7); double[] b = g.Burst(g.U(0.025, 0.04), BQ.LowPass(fs, 1800, .7), 5); Gen.PanInto(cl, cr, i, b, pan, g.U(0.8, 1.4));
-          double[] th = g.Burst(0.05, BQ.LowPass(fs, 150, .8), 5); Gen.PanInto(cl, cr, i, th, pan, 1.6);
+        if (g.rng.NextDouble() < 5.0 / fs) { double[] b = g.Burst(g.LogU(0.004, 0.014), BQ.BandPass(fs, g.LogU(1200, 3200), 1.0), 5, 0.0015); Gen.PanInto(cl, cr, i, b, g.U(-0.7, 0.7), g.LogU(0.1, 0.8)); }
+        if (g.rng.NextDouble() < 0.25 / fs) {
+          double pan = g.U(-0.6, 0.6); double[] b = g.Burst(g.U(0.025, 0.035), BQ.LowPass(fs, 1200, .7), 5, 0.002); Gen.PanInto(cl, cr, i, b, pan, g.U(0.6, 1.0));
+          double[] th = g.Burst(0.05, BQ.LowPass(fs, 140, .8), 5, 0.004); Gen.PanInto(cl, cr, i, th, pan, 1.2);
         }
       }
-      Gen.ScaleToRms(rl, rr, 0.08); Gen.ScaleToRms(wl, wr, 0.035); Gen.ScaleToRms(cl, cr, 0.05);
+      BQ cLP = BQ.LowPass(fs, 5000, .7), cLP2 = BQ.LowPass(fs, 5000, .7); for (int i = 0; i < g.N; i++) { cl[i] = cLP.Process(cl[i]); cr[i] = cLP2.Process(cr[i]); }
+      Gen.ScaleToRms(rl, rr, 0.09); Gen.ScaleToRms(wl, wr, 0.03); Gen.ScaleToRms(cl, cr, 0.02);
       g.Add(rl, rr); g.Add(wl, wr); g.Add(cl, cr);
-      g.Finish(Path.Combine(dir, "fire.wav"), -26);
-    }
-
-    // ---- babble (cafe murmur) ----
-    public static void Babble(string dir) {
-      Gen g = new Gen(24000, 24, 1.5, 211); int fs = g.fs;
-      // band-limited sawtooth wavetable, 24 harmonics
-      int TS = 4096; double[] table = new double[TS];
-      for (int i = 0; i < TS; i++) { double ph = 2 * Math.PI * i / TS; double s = 0; for (int n = 1; n <= 24; n++) s += Math.Sin(n * ph) / n; table[i] = s * (2 / Math.PI); }
-      double[] vl = g.NewBuf(), vr = g.NewBuf();
-      int voices = 12;
-      for (int v = 0; v < voices; v++) {
-        bool low = g.rng.NextDouble() < 0.5; double f0base = low ? g.U(95, 135) : g.U(165, 235);
-        double dist = g.U(0.25, 1.0); double level = Math.Pow(dist, 1.5); double pan = g.U(-0.9, 0.9); double fcDist = 1200 + 2800 * dist;
-        double[] mono = g.NewBuf(); BQ f1 = new BQ(), f2 = new BQ(), f3 = BQ.BandPass(fs, 2800, 5), lp = BQ.LowPass(fs, fcDist, .7);
-        double t = g.U(0, 1.5); double ph = 0;
-        while (t < (double)g.N / fs) {
-          double phraseLen = g.U(0.8, 3.0), pause = g.U(0.6, 2.5); double tEnd = t + phraseLen; double pitch = f0base * g.U(0.95, 1.08);
-          while (t < tEnd) {
-            double syl = g.U(0.10, 0.26); int at = (int)(t * fs); int len = (int)(syl * fs * 0.85); if (at + len >= g.N) break;
-            double F1 = g.U(280, 850), F2 = g.U(900, 2400); f1.SetBandPass(fs, F1, 5); f2.SetBandPass(fs, F2, 7);
-            double p0 = pitch * g.U(0.93, 1.07), p1 = p0 * g.U(0.9, 1.05); bool voiced = g.rng.NextDouble() < 0.8;
-            for (int k = 0; k < len; k++) {
-              double env = 0.5 - 0.5 * Math.Cos(2 * Math.PI * k / len); double f = p0 + (p1 - p0) * k / len; ph += f / fs; if (ph >= 1) ph -= 1;
-              double idx = ph * TS; int i0 = (int)idx; double fr = idx - i0; double saw = table[i0] * (1 - fr) + table[(i0 + 1) % TS] * fr;
-              double exc = voiced ? saw * 0.8 + g.Gauss() * 0.25 : g.Gauss() * 0.5;
-              double y = f1.Process(exc) + 0.5 * f2.Process(exc) + 0.25 * f3.Process(exc);
-              mono[at + k] += y * env;
-            }
-            t += syl; pitch *= 0.995;
-          }
-          t = tEnd + pause;
-        }
-        for (int i = 0; i < g.N; i++) mono[i] = lp.Process(mono[i]);
-        Gen.ScaleToRms(mono, 0.05 * level);
-        double gl = Math.Cos((pan + 1) * Math.PI / 4), gr = Math.Sin((pan + 1) * Math.PI / 4);
-        for (int i = 0; i < g.N; i++) { vl[i] += mono[i] * gl; vr[i] += mono[i] * gr; }
-      }
-      // a touch of room: short feedback delay and a final lowpass
-      int d = (int)(0.023 * fs); double[] rl = g.NewBuf(), rr = g.NewBuf();
-      for (int i = 0; i < g.N; i++) { rl[i] = vl[i] + (i >= d ? 0.3 * rl[i - d] : 0); rr[i] = vr[i] + (i >= d + 7 ? 0.3 * rr[i - d - 7] : 0); }
-      BQ oL = BQ.LowPass(fs, 3800, .7), oR = BQ.LowPass(fs, 3800, .7); for (int i = 0; i < g.N; i++) { rl[i] = oL.Process(rl[i]); rr[i] = oR.Process(rr[i]); }
-      double[] fl = g.NewBuf(), fr2 = g.NewBuf(); Pink pl = new Pink(), pr = new Pink(); BQ flL = BQ.LowPass(fs, 500, .7), flR = BQ.LowPass(fs, 500, .7);
-      for (int i = 0; i < g.N; i++) { fl[i] = flL.Process(pl.Process(g.Gauss())); fr2[i] = flR.Process(pr.Process(g.Gauss())); }
-      Gen.ScaleToRms(rl, rr, 0.1); Gen.ScaleToRms(fl, fr2, 0.012); g.Add(rl, rr); g.Add(fl, fr2);
-      g.Finish(Path.Combine(dir, "babble.wav"), -27);
+      g.Finish(Path.Combine(dir, "fire.wav"), -29);
     }
 
     // ---- transport ----
@@ -417,7 +379,7 @@ namespace FN {
 
     public static void RunAll(string dir) {
       Directory.CreateDirectory(dir);
-      Balanced(dir); Bright(dir); Dark(dir); Ocean(dir); Stream(dir); Night(dir); Fire(dir); Babble(dir);
+      Balanced(dir); Bright(dir); Dark(dir); Ocean(dir); Stream(dir); Night(dir); Fire(dir);
       Steam(dir); Airplane(dir); Boat(dir); Bus(dir); Train(dir); Roof(dir); QuietNight(dir);
     }
   }

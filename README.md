@@ -41,9 +41,10 @@ background.
   Presets for 25·5·15, 50·10·20 and 90·20·30. "Save current as default" makes the app open
   with your numbers every time; "Copy link" carries them to another device (Safari and the
   Home Screen app keep separate settings, so open the link once in each).
-- Sixteen background sounds: Rain (Light, Steady, Heavy), Balanced noise, Bright noise,
-  Dark noise, Ocean, Stream, Night, Fire, Babble, Steam, Airplane, Boat, Bus, Train,
-  Rain on roof, Quiet night. All synthesized, all seamless loops. The sound plays during
+- Fifteen background sounds: Rain (Light, Steady, Heavy), Balanced noise, Bright noise,
+  Dark noise, Ocean, Stream, Night, Fire, Steam, Airplane, Boat, Bus, Train, Rain on roof,
+  Quiet night. All synthesized, all seamless loops. Stream and Fire are deliberately soft
+  and sit a few decibels under the rain. The sound plays during
   focus only, during focus and breaks, or never. Volume slider on desktop; iPhone uses the
   side buttons. Only the default rain is downloaded up front; other sounds are fetched the
   first time you play them and kept for offline use.
@@ -57,7 +58,10 @@ background.
 - "Keep running in the background" plays silence during quiet stretches so a locked
   phone still fires the break-over chime.
 - Appearance: Dark (default), Light, or System.
-- Today and this week: sessions and focus minutes, remembered in the browser.
+- Footer: today's sessions and minutes, a 12-week heatmap with one cell per day shaded by
+  focus time (under 30 min, under 1.5 h, under 3 h, 3 h or more), the current streak of
+  days with at least one finished focus session, and this week's total. History is kept
+  in the browser for 400 days.
 - Timing is deadline-based, so a throttled tab or a sleeping phone does not drift, and a
   running session survives a page reload. The ring empties as time passes and the line
   under the digits shows when the session ends.

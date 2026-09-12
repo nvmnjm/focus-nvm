@@ -1,5 +1,5 @@
 /* focus.nvm service worker: makes the app and its sounds work offline. Bump VERSION when files change. */
-const VERSION = 'focus-nvm-v3';
+const VERSION = 'focus-nvm-v4';
 // Precached on install: the page, icons, chimes, the keep-alive loop, and the default rain.
 // Every other sound is cached the first time it is played, so the first visit stays small.
 const CORE = [
